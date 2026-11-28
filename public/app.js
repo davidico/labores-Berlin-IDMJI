@@ -63,7 +63,7 @@ function P(id,name,sex,roles,x={}){return{id,name,sex,roles,days:[0,1,2,3,4,5,6]
 function seed(){
   // Estado vacío: los datos reales llegan de Supabase al entrar (no se guardan nombres en el código público).
   return {v:1,me:null,davidFix:1,davidFix2:1,leipFix:1,roxFix:1,ruleFix3:1,grdFix:1,lateFix:1,phoneFix:1,entFix:1,novFix:1,pubFix:1,gabyAlabUndo:1,gabyAlab:1,meets:[],leipThuRule:1,
-    people:[],fixed:{},teachStart:ds(new Date()),teachings:[],trans:[],leipzig:[],schedules:{},published:{},avReqs:{}};
+    people:[],fixed:{},teachStart:ds(new Date()),teachings:[],trans:[],leipzig:[],schedules:{},published:{},avReqs:{},grab:{}};
 }
 let state;
 try{state=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){state=null}
@@ -153,7 +153,7 @@ setInterval(()=>{today=ds(new Date());if(document.visibilityState==="visible"&&q
 function defaultMonth(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}`}
 const ui={cv:(()=>{try{return localStorage.getItem('lb-cv')||'cal'}catch(e){return 'cal'}})(),tab:'mis',month:defaultMonth(),area:'all',view:(window.matchMedia&&matchMedia('(min-width:1024px)').matches)?'grid':'cards',mv:'cal',cm:defaultMonth(),sel:null,edit:null,open:null,regen:false,delp:null};
 // Enlace desde la notificación de transmisión: ?tr=AAAA-MM-DD (y &a=si|no si se tocó un botón de la notificación)
-try{const q=new URLSearchParams(location.search);if(/^\d{4}-\d\d-\d\d$/.test(q.get('tr')||'')){ui.trQ=q.get('tr');ui.trA=['si','no'].includes(q.get('a'))?q.get('a'):null;ui.tab='mis'}if(q.get('n'))ui.goN=q.get('n');if(q.get('go'))ui.goQ={tab:{ic:'mis',disp:'disp',hor:'hor',ens:'ens',lz:'lz',mis:'mis'}[q.get('go')]||'mis',d:/^\d{4}-\d\d-\d\d$/.test(q.get('d')||'')?q.get('d'):null,ed:q.get('go')==='ic'?'ic':null,lz:q.get('go')==='lz'?1:0};if(q.has('tr')||q.has('n')||q.has('go'))history.replaceState(null,'',location.pathname)}catch(e){}
+try{const q=new URLSearchParams(location.search);if(/^\d{4}-\d\d-\d\d$/.test(q.get('tr')||'')){ui.trQ=q.get('tr');ui.trA=['si','no'].includes(q.get('a'))?q.get('a'):null;ui.tab='mis'}if(q.get('n'))ui.goN=q.get('n');if(q.get('go'))ui.goQ={tab:{ic:'mis',disp:'disp',hor:'hor',ens:'ens',lz:'lz',mis:'mis',grab:'grab'}[q.get('go')]||'mis',d:/^\d{4}-\d\d-\d\d$/.test(q.get('d')||'')?q.get('d'):null,ed:q.get('go')==='ic'?'ic':null,lz:q.get('go')==='lz'?1:0};if(q.has('tr')||q.has('n')||q.has('go'))history.replaceState(null,'',location.pathname)}catch(e){}
 
 function monthDates(ym){const[y,m]=ym.split('-').map(Number);const out=[];const d=new Date(y,m-1,1,12);while(d.getMonth()===m-1){out.push(ds(d));d.setDate(d.getDate()+1)}return out}
 function mondayOf(s){const d=pd(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return ds(d)}
@@ -352,6 +352,7 @@ const ICON={
  ens:'<svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/></svg>',
  per:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3 19c.9-3 3.2-4.5 6-4.5s5.1 1.5 6 4.5M15.5 14.6c2.6-.3 4.6.9 5.5 3.9"/></svg>'
 };
+ICON.grab='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/></svg>';
 ICON.lz='<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
 ICON.aj='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 const CALI=ICON.cal;
@@ -359,9 +360,10 @@ const canSeeAll=p=>p.admin||p.pastor||p.roles.includes('pulpito');
 function tabsFor(p){const t=[['mis','Labores'],['cal','Mi calendario']];if(p.roles&&p.roles.length&&avPending(p).length)t.push(['disp','Mis días']);if(lzNext().length||p.admin||p.pastor)t.push(['lz','Leipzig']);
   if(canSeeAll(p))t.push(['hor','Horario']);
   if(p.admin||p.pastor||p.roles.includes('pulpito')||p.roles.some(r=>r.startsWith('trad')))t.push(['ens','Predica\u00ADciones']);
+  t.push(['grab','Grabaciones']);
   if(p.admin&&!p.kiosk)t.push(['per','Personas']);return t}
 /* Pestañas que van en el menú ⋯ en vez de la barra: el admin no necesita Predicaciones, Mis días ni Leipzig a la vista; púlpito (no admin), Horario y, si no es pastor, también Predicaciones. */
-function menuTabs(p){const k=p.admin?['ens','disp','lz']:(p.roles||[]).includes('pulpito')?(p.pastor?['hor']:['hor','ens']):[];return tabsFor(p).filter(t=>k.includes(t[0]))}
+function menuTabs(p){const k=p.kiosk?['ens','disp','lz']:p.admin?['ens','disp','lz','grab']:(p.roles||[]).includes('pulpito')?(p.pastor?['hor','grab']:['hor','ens','grab']):['grab'];return tabsFor(p).filter(t=>k.includes(t[0]))}
 
 function authView(){const m=ui.authMode||'login';const msg=ui.authMsg?`<div class="banner ${ui.authOk?'ok':'warnbn'}">${esc(ui.authMsg)}</div>`:'';
   const head=`<div class="wrap"><div class="top"><div class="brand">Labores Berlín<small>Pistoriusstraße 114 · Berlín</small></div></div>`;
@@ -407,7 +409,7 @@ function render(){if(ui.flash&&ui.flashFor!==ui.flash){ui.flashFor=ui.flash;clea
   {const r=realMe();if(r&&!privOk(r)){let pend='';try{pend=localStorage.getItem('lb-priv')||''}catch(e){}const pe=pend.split('|');if(pe[0]===window.PRIV_V&&(!pe[2]||pe[2]===((SESSION&&SESSION.user.email)||'').toLowerCase())){r.privacy={v:window.PRIV_V,ts:+pend.split('|')[1]||Date.now()};try{localStorage.removeItem('lb-priv')}catch(e){}save()}}}
   const gate=!ui.viewAs&&!privOk(realMe());
   if(ui.tab==='per'&&p.kiosk)ui.tab='mis';
-  let body;try{body=gate?privGate(p):{mis:DESK()?vDash:vMis,cal:vCal,disp:vDisp,hor:vHor,ens:vEns,per:vPer,aj:vAj,lz:vLz}[ui.tab](p)}catch(e){console.error(e);body=`<div class="card" style="margin-top:10px"><b>Algo falló al mostrar esta pantalla.</b><div class="info" style="margin:6px 0 10px">Avísale al administrador. Detalle: ${esc(String(e&&e.message||e))}</div><button class="btn sm" data-a="upd">Recargar</button></div>`}
+  let body;try{body=gate?privGate(p):{mis:DESK()?vDash:vMis,cal:vCal,disp:vDisp,hor:vHor,ens:vEns,per:vPer,aj:vAj,lz:vLz,grab:vGrab}[ui.tab](p)}catch(e){console.error(e);body=`<div class="card" style="margin-top:10px"><b>Algo falló al mostrar esta pantalla.</b><div class="info" style="margin:6px 0 10px">Avísale al administrador. Detalle: ${esc(String(e&&e.message||e))}</div><button class="btn sm" data-a="upd">Recargar</button></div>`}
   const dash=DESK()&&ui.tab==='mis'&&!gate;
   $('app').innerHTML=`<div class="wrap ${(ui.tab==='hor'&&ui.view==='grid')||(ui.tab==='cal'&&ui.mv==='equipo')?'wide':''} ${dash?'dash':''}"><div class="top"><div class="brand">Labores Berlín<small>Pistoriusstraße 114</small></div>
     ${hdr(p)}</div>${ui.viewAs?`<div class="viewas">Viendo como <b>${esc(p.name)}</b><button class="linkbtn" data-a="logout">Volver a mi cuenta</button></div>`:''}
@@ -632,7 +634,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '16.1';
+const APPV = '16.2';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -649,7 +651,7 @@ function hdr(p){const un=unreadFor(p);
     <button class="hb menu" data-a="menu" aria-label="Menú">${avatar(p,30)}<svg class="dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button></div>`}
 function menuSheet(p){return `<div class="scrim" data-a="sheet-x"></div><div class="pop menu-pop" role="menu">
   <div class="pophead">${avatar(p,40)}<div><b>${esc(p.name)}</b><small>${esc(ui.viewAs?(p.email||''):(SESSION&&SESSION.user.email)||'')}</small></div></div>
-  ${menuTabs(p).filter(t=>t[0]!=='disp').map(([k])=>`<button role="menuitem" data-a="tab" data-v="${k}">${{ens:'Predicaciones',lz:'Leipzig',hor:'Horario'}[k]}</button>`).join('')}
+  ${menuTabs(p).filter(t=>t[0]!=='disp').map(([k])=>`<button role="menuitem" data-a="tab" data-v="${k}">${{ens:'Predicaciones',lz:'Leipzig',hor:'Horario',grab:'Grabaciones'}[k]}</button>`).join('')}
   ${p.roles&&p.roles.length?`<button role="menuitem" data-a="tab" data-v="disp">Mis días para servir</button>`:''}
   <button role="menuitem" data-a="tab" data-v="aj">Ajustes</button>
   <button role="menuitem" data-a="priv-open">Aviso de privacidad</button>
@@ -712,7 +714,7 @@ function tActs(t,mov){const id=t.id,pin=isPinned(t),i=mov.indexOf(t),n=mov.lengt
 function nameEd(kind,id,val,ph,bold){const k=kind+'|'+id;
   if(ui.edName===k)return `<div class="inline" style="gap:6px;margin:4px 0;flex-wrap:nowrap"><input id="ne-in" type="text" value="${esc(val)}" placeholder="${esc(ph||'Escribe el nombre')}" style="flex:1;min-width:0" data-k="${esc(k)}"><button class="btn sm" data-a="ne-save" data-v="${esc(k)}">Guardar</button><button class="x" data-a="ne-x" aria-label="Cancelar">✕</button></div>`;
   return `<div class="nrow">${bold?`<b>${esc(val||ph)}</b>`:`<small>${esc(val||ph)}</small>`}<button class="pen" data-a="ne-edit" data-v="${esc(k)}" aria-label="Editar nombre">${PENCIL}</button></div>`}
-document.addEventListener('keydown',e=>{if(e.target.id!=='ne-in')return;if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=ne-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=ne-x]');b&&b.click()}});
+document.addEventListener('keydown',e=>{if(e.target.id==='gr-in'){if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=gr-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=gr-x]');b&&b.click()}return}if(e.target.id!=='ne-in')return;if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=ne-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=ne-x]');b&&b.click()}});
 /* ---- Privacidad ---- */
 const privOk=p=>!!(p&&p.privacy&&p.privacy.v===window.PRIV_V);
 function privSheet(){const L=ui.privLang||'es';
@@ -896,6 +898,36 @@ function lzAdmin(){const ls=state.leipzig.filter(l=>!svcGone(l.date)).sort((a,b)
    <h3>Administrar visitas</h3>
    ${ls.length?`<div class="list">${ls.map(l=>`<div class="card lzcard"><div class="main"><div class="tline" style="margin-top:0"><b class="lzt2">Visita a Leipzig · ${fmt(l.date)}</b><div class="tacts"><button class="ta del" data-a="lz-del" data-v="${esc(l.id)}" aria-label="Quitar esta visita">${IC_DEL}</button></div></div>
      <div class="kv" style="margin-top:4px"><span>Predicación</span>${nameEd('lz',l.id,l.teaching||'','Por definir',!!l.teaching)}</div>${linkPair('ll',l,['de','en'])}<div class="lzvan"><div class="sub2" style="margin-top:0">${lzGoingLine(l)}</div><div style="margin-top:8px">${lzRsvp(l,me())}</div></div></div></div>`).join('')}</div>`:'<div class="card empty-state">Ninguna visita programada.</div>'}`}
+/* ---- Grabaciones de los cultos: enlaces a los videos (Drive u otra nube) para ver y descargar ---- */
+const canGrab=p=>!ui.viewAs&&!!p&&(p.admin||(p.roles||[]).includes('sonido'));
+function grabSlots(d){const w=pd(d).getDay();if(w===4||w===0)return transOn(d)?[['culto','Culto (saludo y testimonios)']]:[['intro','Introducción'],['pred','Predicación']];return [['culto',SVC[w][0]]]}
+const GRK=['intro','pred','culto'];
+const driveId=u=>(/drive\.google\.com\/file\/d\/([\w-]+)/.exec(u)||/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([\w-]+)/.exec(u)||[])[1];
+const okUrl=u=>{try{const x=new URL(u);return /^https?:$/.test(x.protocol)&&x.hostname.includes('.')}catch(e){return false}};
+function grabLinks(url){const id=driveId(url);return id?`<span class="grl">${xlink(url,'Ver')}${xlink('https://drive.google.com/uc?export=download&id='+encodeURIComponent(id),'Descargar')}</span>`:`<span class="grl">${xlink(url,'Ver y descargar')}</span>`}
+function vGrab(p){const G=state.grab||{},ed=canGrab(p),n=ui.grabN||2;
+  const lim=new Date();lim.setDate(1);lim.setMonth(lim.getMonth()-(n-1));const limS=ds(lim),edS=ds(new Date(Date.now()-21*864e5));
+  const has=d=>{const g=G[d];return !!g&&GRK.some(k=>g[k]&&okUrl(g[k]))};
+  const dates=new Set(Object.keys(G).filter(has));
+  if(ed){const x=new Date();for(let i=0;i<22;i++){const d=ds(x);if(d>=edS&&svcGone(d))dates.add(d);x.setDate(x.getDate()-1)}}
+  const all=[...dates].sort().reverse(),shown=all.filter(d=>d>=limS),older=all.some(d=>d<limS);
+  let h=`<h2>Grabaciones</h2><p class="lead">Los cultos grabados, para ver o descargar.</p>`;
+  if(!shown.length)h+=`<div class="card empty-state">Todavía no hay grabaciones${older?' en estos meses':''}.</div>`;
+  let cur='';h+='<div class="grlist">';
+  for(const d of shown){const ym=d.slice(0,7);if(ym!==cur){cur=ym;h+=`<h3>${MES[+ym.slice(5,7)-1]} ${ym.slice(0,4)}</h3>`}
+    const w=pd(d).getDay(),g=G[d]||{},title=g.title||((teachMap()[d]||{}).title)||'';
+    const sl=grabSlots(d).slice();for(const k of GRK)if(g[k]&&!sl.some(x=>x[0]===k))sl.push([k,{intro:'Introducción',pred:'Predicación',culto:'Culto'}[k]]);
+    let rows='';
+    for(const [k,l] of sl){const v=g[k]&&okUrl(g[k])?g[k]:'',key=d+'|'+k;
+      if(ed&&ui.grabEd===key){rows+=`<div class="grslot"><span class="grk">${esc(l)}</span><div class="grin"><input id="gr-in" type="url" inputmode="url" autocomplete="off" placeholder="Pega aquí el enlace del video" value="${esc(v)}"><button class="btn sm" data-a="gr-save" data-v="${esc(key)}">Guardar</button><button class="btn ghost sm" data-a="gr-x">Cancelar</button></div></div>`;continue}
+      if(v){rows+=`<div class="grslot"><span class="grk">${esc(l)}</span>${grabLinks(v)}${ed?`<span class="gracts"><button class="ta" data-a="gr-ed" data-v="${esc(key)}" aria-label="Cambiar el enlace">${PENCIL}</button><button class="ta del" data-a="gr-del" data-v="${esc(key)}" aria-label="Quitar la grabación">${IC_DEL}</button></span>`:''}</div>`;
+        if(ed&&ui.grabDel===key)rows+=`<div class="confirm">¿Quitar esta grabación? <button class="btn warnb sm" data-a="gr-del-yes" data-v="${esc(key)}">Sí, quitar</button><button class="btn ghost sm" data-a="gr-del-no">No</button></div>`;continue}
+      if(ed)rows+=`<div class="grslot"><span class="grk">${esc(l)}</span>${w===2||w===6?'<span class="info" style="margin:0">opcional</span>':'<span class="fv empty">falta</span>'}<button class="btn ghost sm" data-a="gr-ed" data-v="${esc(key)}">Agregar enlace</button></div>`}
+    if(!rows)continue;
+    h+=`<div class="card grrow"><div class="svc">${esc(DOWL(d))} · ${esc(SVC[w][0])}</div>${title&&(w===4||w===0)&&!transOn(d)?`<div class="sub2">Enseñanza: ${esc(title)}</div>`:transOn(d)?'<div class="sub2">Transmisión internacional</div>':''}${rows}</div>`}
+  h+='</div>';
+  if(older)h+=`<button class="btn ghost sm" data-a="gr-more" style="margin-top:8px">Ver anteriores</button>`;
+  return h}
 function vLz(p){const ls=lzNext();
   const tog=`<div class="filters" role="group" aria-label="Vista" style="padding:4px 0 10px"><button class="f" data-a="lzv" data-v="list" aria-pressed="${ui.lzv!=='cal'}">Visitas</button><button class="f" data-a="lzv" data-v="cal" aria-pressed="${ui.lzv==='cal'}">Calendario</button></div>`;
   if(ui.lzv==='cal')return `<h2>Visitas a Leipzig</h2>${tog}`+lzCal(p);
@@ -963,7 +995,7 @@ function trAsk(p){if(!(p.pastor||p.admin))return'';const w=pd(today).getDay();co
   const yes=state.trans.some(t=>t.date===d),no=(state.transNo||[]).includes(d);if((yes||no)&&!ui.trQ)return'';
   return `<div class="card trask"><b>¿Hay transmisión internacional el ${fmt(d)}?</b>${yes||no?`<div class="info" style="margin-top:4px">Ya respondiste: <b>${yes?'sí hay':'no hay'}</b>. Puedes cambiarlo.</div>`:'<div class="info" style="margin-top:4px">Si la hay, ese día no se da introducción y el tema pasa al siguiente culto.</div>'}
     <div class="inline" style="margin-top:10px"><button class="btn sm" data-a="tr-ans" data-v="${esc(d)}|si">Sí, hay transmisión</button><button class="btn ghost sm" data-a="tr-ans" data-v="${esc(d)}|no">No hay</button></div></div>`}
-function vMis(p){const nag=introNag(p),top=trAsk(p)+lzInvite(p)+misAv(p)+avisos(p)+misMeets(p)+misMsgs(p);return `<h2>Hola, ${esc(p.name.split(' ')[0])}</h2>`+nag+installHint()+pushCard()+top+(top||nag?'<h3>Tus labores</h3>':'')+misList(p)}
+function vMis(p){const nag=introNag(p),top=trAsk(p)+lzInvite(p)+misAv(p)+avisos(p)+misMeets(p)+misMsgs(p);return `<h2>Hola, ${esc(p.name.split(' ')[0])}</h2>`+nag+installHint()+pushCard()+top+(top||nag?'<h3>Tus labores</h3>':'')+misList(p)+`<button class="linkbtn grlink" data-a="tab" data-v="grab">${ICON.grab}Grabaciones de los cultos</button>`}
 /* ---- vista de escritorio (PC): panel de inicio ---- */
 const DESK=()=>!!(window.matchMedia&&matchMedia('(min-width:1024px)').matches);
 if(window.matchMedia){const mq=matchMedia('(min-width:1024px)');const f=()=>{try{if(quiet())render()}catch(e){}};mq.addEventListener?mq.addEventListener('change',f):mq.addListener(f)}
@@ -1005,7 +1037,7 @@ function dkNotifs(p){const ns=state.notifs.filter(n=>n.to.includes(p.id)&&nLive(
   const un=ns.filter(n=>!n.read.includes(p.id)).length,open=ui.dkN===undefined?(()=>{try{return localStorage.getItem('lb-dkn')==='1'}catch(e){return false}})():ui.dkN;
   return `<section class="card dkcard${open?'':' dkshut'}"><div class="dkhead"><button class="dkntog" data-a="dkn" aria-expanded="${open}"><h4>Avisos</h4>${un?`<span class="dknb">${un} sin leer</span>`:''}<svg class="dknchev${open?' open':''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
     ${!open?'':ns.length?`<div class="dknot">${ns.map(n=>nItem(n,p,!n.read.includes(p.id))).join('')}</div>${ns.some(n=>!n.read.includes(p.id))?'<button class="btn ghost sm" data-a="readall" style="margin-top:8px">Marcar como leídos</button>':''}`:'<div class="info">Sin avisos.</div>'}</section>`}
-function dkQuick(p){const L={lz:'Visitas a Leipzig',cal:'Ver calendario',disp:'Mis días para servir',hor:'Horario del mes',ens:'Predicaciones',per:'Personas'};
+function dkQuick(p){const L={grab:'Grabaciones de los cultos',lz:'Visitas a Leipzig',cal:'Ver calendario',disp:'Mis días para servir',hor:'Horario del mes',ens:'Predicaciones',per:'Personas'};
   const it=tabsFor(p).filter(t=>t[0]!=='mis').map(([k])=>`<button class="dkq" data-a="tab" data-v="${esc(k)}">${ICON[k]}<span>${L[k]}</span>${ARROW}</button>`).join('');
   return `<section class="card dkcard"><h4>Accesos rápidos</h4><div class="dkql">${it}<button class="dkq" data-a="tab" data-v="aj">${ICON.aj}<span>Ajustes y mi calendario</span>${ARROW}</button></div></section>`}
 function vDash(p){const items=myItems(p);for(const d in items)if(svcGone(d))delete items[d];
@@ -1482,7 +1514,7 @@ function vPer(){
 
 /* ---------- acciones ---------- */
 // «Ver como» otra persona: solo para mirar. Estas acciones no cambian nada guardado.
-const VIEWOK=new Set(['dkn','cal-x','lzv','lzy','lzm','lzday','lz-x','org-tog','hw','hd','gap-go','hcell','msg-old','rsvp-ed','cv','lsel','dm','ic-go','logout','viewas','tab','month','area','view','mv','cm','selday','out-open','late-open','panel-x','pdf','dlpdf','msg-open','msg-x','md-x','m-open','m-del-no','av-list','av-all','priv-open','priv-x','priv-lang','cal-g','ne-x','t-past','upd','cal-hide','menu','n-go','rep-x','mrow','mrow-x','hmenu','hmenu-x','dk-day','dk-week','dk-go','dk-hor','bell','sheet-x','av-mode','av-open','av-close','regen-no','pick-x','open','delp-no','t-del-no','tr-done','install','install-x','push-on','cal-get','cal-copy','del-no','av-x']);
+const VIEWOK=new Set(['gr-more','dkn','cal-x','lzv','lzy','lzm','lzday','lz-x','org-tog','hw','hd','gap-go','hcell','msg-old','rsvp-ed','cv','lsel','dm','ic-go','logout','viewas','tab','month','area','view','mv','cm','selday','out-open','late-open','panel-x','pdf','dlpdf','msg-open','msg-x','md-x','m-open','m-del-no','av-list','av-all','priv-open','priv-x','priv-lang','cal-g','ne-x','t-past','upd','cal-hide','menu','n-go','rep-x','mrow','mrow-x','hmenu','hmenu-x','dk-day','dk-week','dk-go','dk-hor','bell','sheet-x','av-mode','av-open','av-close','regen-no','pick-x','open','delp-no','t-del-no','tr-done','install','install-x','push-on','cal-get','cal-copy','del-no','av-x']);
 const viewOnly=()=>{ui.flash=`Estás viendo la app como ${(me()||{}).name||'otra persona'}: solo para mirar. Toca «Volver a mi cuenta» para hacer cambios.`;ui.panel=null;render()};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;const a=t.dataset.a,v=t.dataset.v,p=me();
   if(ui.viewAs&&!VIEWOK.has(a)){viewOnly();return}
@@ -1657,6 +1689,17 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
     const arr=state.teachings,ia=arr.indexOf(mv[i]),ib=arr.indexOf(mv[j]);[arr[ia],arr[ib]]=[arr[ib],arr[ia]];break}
   case't-pin':{const t=state.teachings.find(x=>x.id===v);if(!t)return;if(isPinned(t)){delete t.pin;delete t.pinAuto;t.unpinned=1;ui.flash='Soltada: ahora se corre con las demás.'}else{const tm=teachMap();const d=Object.keys(tm).find(k=>tm[k].id===v);if(!d)return;t.pin=d;delete t.unpinned;ui.flash=`Fija el ${fmt(d)}: ya no se corre.`}break}
   case'tr-add':{const d=v;if(!d)return;state.transNo=(state.transNo||[]).filter(x=>x!==d);state.trans.push({id:uid(),date:d,link:$('tr-link').value.trim(),note:''});transFix(d);break}
+  case'gr-ed':case'gr-x':case'gr-save':case'gr-del':case'gr-del-no':case'gr-del-yes':{if(!canGrab(p))return;
+    if(a==='gr-x'){ui.grabEd=null;break}if(a==='gr-del-no'){ui.grabDel=null;break}
+    const[d,k]=String(v||'').split('|');if(!/^\d{4}-\d\d-\d\d$/.test(d||'')||!GRK.includes(k))return;
+    if(a==='gr-ed'){ui.grabEd=v;ui.grabDel=null;render();setTimeout(()=>{const i=$('gr-in');if(i)i.focus()},30);return}
+    if(a==='gr-del'){ui.grabDel=v;break}
+    state.grab=state.grab||{};
+    if(a==='gr-del-yes'){const g=state.grab[d];if(g){delete g[k];if(!GRK.some(x=>g[x]))delete state.grab[d]}ui.grabDel=null;ui.flash='Grabación quitada.';break}
+    let val=($('gr-in')||{}).value||'';val=val.trim();if(val&&!/^https?:\/\//i.test(val))val='https://'+val;
+    if(!okUrl(val)||val.length>600){const i=$('gr-in');if(i)i.classList.add('bad');ui.flash='Pega el enlace completo del video (empieza con https://).';render();setTimeout(()=>{const i=$('gr-in');if(i){i.value=val;i.focus()}},30);return}
+    const g=state.grab[d]=state.grab[d]||{};g[k]=val;if(!g.title&&teachMap()[d])g.title=teachMap()[d].title;g.by=state.me;g.ts=Date.now();ui.grabEd=null;ui.flash='Grabación guardada.';break}
+  case'gr-more':ui.grabN=(ui.grabN||2)+3;render();return;
   case'tr-edit':ui.trEdit=v;break;
   case'tr-done':ui.trEdit=null;break;
   case'tr-del':{const t=state.trans.find(x=>x.id===v);state.trans=state.trans.filter(x=>x.id!==v);if(t&&!svcGone(t.date))transFix(t.date);break}
