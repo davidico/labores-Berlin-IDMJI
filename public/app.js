@@ -360,7 +360,7 @@ const canSeeAll=p=>p.admin||p.pastor||p.roles.includes('pulpito');
 function tabsFor(p){const t=[['mis','Labores'],['cal','Mi calendario']];if(p.roles&&p.roles.length&&avPending(p).length)t.push(['disp','Mis días']);if(lzNext().length||p.admin||p.pastor)t.push(['lz','Leipzig']);
   if(canSeeAll(p))t.push(['hor','Horario']);
   if(p.admin||p.pastor||p.roles.includes('pulpito')||p.roles.some(r=>r.startsWith('trad')))t.push(['ens','Predica\u00ADciones']);
-  t.push(['grab','Grabaciones']);
+  if(seeGrab(p))t.push(['grab','Grabaciones']);
   if(p.admin&&!p.kiosk)t.push(['per','Personas']);return t}
 /* Pestañas que van en el menú ⋯ en vez de la barra: el admin no necesita Predicaciones, Mis días ni Leipzig a la vista; púlpito (no admin), Horario y, si no es pastor, también Predicaciones. */
 function menuTabs(p){const k=p.kiosk?['ens','disp','lz']:p.admin?['ens','disp','lz','grab']:(p.roles||[]).includes('pulpito')?(p.pastor?['hor','grab']:['hor','ens','grab']):['grab'];return tabsFor(p).filter(t=>k.includes(t[0]))}
@@ -408,7 +408,7 @@ function render(){if(ui.flash&&ui.flashFor!==ui.flash){ui.flashFor=ui.flash;clea
   const tabs=tabsFor(p);if(ui.tab!=='aj'&&!(ui.tab==='disp'&&p.roles&&p.roles.length)&&!tabs.some(t=>t[0]===ui.tab))ui.tab='mis';
   {const r=realMe();if(r&&!privOk(r)){let pend='';try{pend=localStorage.getItem('lb-priv')||''}catch(e){}const pe=pend.split('|');if(pe[0]===window.PRIV_V&&(!pe[2]||pe[2]===((SESSION&&SESSION.user.email)||'').toLowerCase())){r.privacy={v:window.PRIV_V,ts:+pend.split('|')[1]||Date.now()};try{localStorage.removeItem('lb-priv')}catch(e){}save()}}}
   const gate=!ui.viewAs&&!privOk(realMe());
-  if(ui.tab==='per'&&p.kiosk)ui.tab='mis';
+  if((ui.tab==='per'&&p.kiosk)||(ui.tab==='grab'&&!seeGrab(p)))ui.tab='mis';
   let body;try{body=gate?privGate(p):{mis:DESK()?vDash:vMis,cal:vCal,disp:vDisp,hor:vHor,ens:vEns,per:vPer,aj:vAj,lz:vLz,grab:vGrab}[ui.tab](p)}catch(e){console.error(e);body=`<div class="card" style="margin-top:10px"><b>Algo falló al mostrar esta pantalla.</b><div class="info" style="margin:6px 0 10px">Avísale al administrador. Detalle: ${esc(String(e&&e.message||e))}</div><button class="btn sm" data-a="upd">Recargar</button></div>`}
   const dash=DESK()&&ui.tab==='mis'&&!gate;
   $('app').innerHTML=`<div class="wrap ${(ui.tab==='hor'&&ui.view==='grid')||(ui.tab==='cal'&&ui.mv==='equipo')?'wide':''} ${dash?'dash':''}"><div class="top"><div class="brand">Labores Berlín<small>Pistoriusstraße 114</small></div>
@@ -634,7 +634,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '16.2';
+const APPV = '16.3';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -899,13 +899,15 @@ function lzAdmin(){const ls=state.leipzig.filter(l=>!svcGone(l.date)).sort((a,b)
    ${ls.length?`<div class="list">${ls.map(l=>`<div class="card lzcard"><div class="main"><div class="tline" style="margin-top:0"><b class="lzt2">Visita a Leipzig · ${fmt(l.date)}</b><div class="tacts"><button class="ta del" data-a="lz-del" data-v="${esc(l.id)}" aria-label="Quitar esta visita">${IC_DEL}</button></div></div>
      <div class="kv" style="margin-top:4px"><span>Predicación</span>${nameEd('lz',l.id,l.teaching||'','Por definir',!!l.teaching)}</div>${linkPair('ll',l,['de','en'])}<div class="lzvan"><div class="sub2" style="margin-top:0">${lzGoingLine(l)}</div><div style="margin-top:8px">${lzRsvp(l,me())}</div></div></div></div>`).join('')}</div>`:'<div class="card empty-state">Ninguna visita programada.</div>'}`}
 /* ---- Grabaciones de los cultos: enlaces a los videos (Drive u otra nube) para ver y descargar ---- */
-const canGrab=p=>!ui.viewAs&&!!p&&(p.admin||(p.roles||[]).includes('sonido'));
+/* Subir enlaces: admin (incl. la computadora de sonido). Ver: solo pastor, púlpito y admin. */
+const canGrab=p=>!ui.viewAs&&!!p&&!!p.admin;
+const seeGrab=p=>!!p&&(p.admin||p.pastor||(p.roles||[]).includes('pulpito'));
 function grabSlots(d){const w=pd(d).getDay();if(w===4||w===0)return transOn(d)?[['culto','Culto (saludo y testimonios)']]:[['intro','Introducción'],['pred','Predicación']];return [['culto',SVC[w][0]]]}
 const GRK=['intro','pred','culto'];
 const driveId=u=>(/drive\.google\.com\/file\/d\/([\w-]+)/.exec(u)||/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([\w-]+)/.exec(u)||[])[1];
 const okUrl=u=>{try{const x=new URL(u);return /^https?:$/.test(x.protocol)&&x.hostname.includes('.')}catch(e){return false}};
 function grabLinks(url){const id=driveId(url);return id?`<span class="grl">${xlink(url,'Ver')}${xlink('https://drive.google.com/uc?export=download&id='+encodeURIComponent(id),'Descargar')}</span>`:`<span class="grl">${xlink(url,'Ver y descargar')}</span>`}
-function vGrab(p){const G=state.grab||{},ed=canGrab(p),n=ui.grabN||2;
+function vGrab(p){if(!seeGrab(p))return '<div class="card empty-state">Las grabaciones solo las ven el pastor y los de púlpito.</div>';const G=state.grab||{},ed=canGrab(p),n=ui.grabN||2;
   const lim=new Date();lim.setDate(1);lim.setMonth(lim.getMonth()-(n-1));const limS=ds(lim),edS=ds(new Date(Date.now()-21*864e5));
   const has=d=>{const g=G[d];return !!g&&GRK.some(k=>g[k]&&okUrl(g[k]))};
   const dates=new Set(Object.keys(G).filter(has));
@@ -995,7 +997,7 @@ function trAsk(p){if(!(p.pastor||p.admin))return'';const w=pd(today).getDay();co
   const yes=state.trans.some(t=>t.date===d),no=(state.transNo||[]).includes(d);if((yes||no)&&!ui.trQ)return'';
   return `<div class="card trask"><b>¿Hay transmisión internacional el ${fmt(d)}?</b>${yes||no?`<div class="info" style="margin-top:4px">Ya respondiste: <b>${yes?'sí hay':'no hay'}</b>. Puedes cambiarlo.</div>`:'<div class="info" style="margin-top:4px">Si la hay, ese día no se da introducción y el tema pasa al siguiente culto.</div>'}
     <div class="inline" style="margin-top:10px"><button class="btn sm" data-a="tr-ans" data-v="${esc(d)}|si">Sí, hay transmisión</button><button class="btn ghost sm" data-a="tr-ans" data-v="${esc(d)}|no">No hay</button></div></div>`}
-function vMis(p){const nag=introNag(p),top=trAsk(p)+lzInvite(p)+misAv(p)+avisos(p)+misMeets(p)+misMsgs(p);return `<h2>Hola, ${esc(p.name.split(' ')[0])}</h2>`+nag+installHint()+pushCard()+top+(top||nag?'<h3>Tus labores</h3>':'')+misList(p)+`<button class="linkbtn grlink" data-a="tab" data-v="grab">${ICON.grab}Grabaciones de los cultos</button>`}
+function vMis(p){const nag=introNag(p),top=trAsk(p)+lzInvite(p)+misAv(p)+avisos(p)+misMeets(p)+misMsgs(p);return `<h2>Hola, ${esc(p.name.split(' ')[0])}</h2>`+nag+installHint()+pushCard()+top+(top||nag?'<h3>Tus labores</h3>':'')+misList(p)+(seeGrab(p)?`<button class="linkbtn grlink" data-a="tab" data-v="grab">${ICON.grab}Grabaciones de los cultos</button>`:'')}
 /* ---- vista de escritorio (PC): panel de inicio ---- */
 const DESK=()=>!!(window.matchMedia&&matchMedia('(min-width:1024px)').matches);
 if(window.matchMedia){const mq=matchMedia('(min-width:1024px)');const f=()=>{try{if(quiet())render()}catch(e){}};mq.addEventListener?mq.addEventListener('change',f):mq.addListener(f)}
