@@ -636,7 +636,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '16.6';
+const APPV = '16.7';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -1522,7 +1522,7 @@ const VIEWOK=new Set(['gr-more','dkn','cal-x','lzv','lzy','lzm','lzday','lz-x','
 /* Computadora de sonido: para hacer cambios pide la contraseña de cambios (se guarda solo su huella SHA-256). Queda desbloqueada 15 min. */
 const KPH='0fcaff49b4921d6855e3f7c4483ba6e16b809c444cbaf74638e15e72530e6e01';
 const kioskLocked=()=>isKiosk()&&!ui.viewAs&&!(ui.kUntil>Date.now());
-const KFREE=new Set(['kp-ok','kp-x','menu','bell','sheet-x','priv-open','priv-x','upd','install','install-x']);
+const KFREE=new Set(['gr-ed','gr-x','gr-save','gr-del','gr-del-no','gr-del-yes','kp-ok','kp-x','menu','bell','sheet-x','priv-open','priv-x','upd','install','install-x']);
 function kioskPinSheet(){return `<div class="scrim" data-a="kp-x"></div><div class="pop kpin" role="dialog" aria-label="Contraseña para hacer cambios"><div class="dayhead"><b>Contraseña para hacer cambios</b><button class="x" data-a="kp-x" aria-label="Cerrar">✕</button></div>
   <p class="info" style="margin:4px 0 12px">En esta computadora se puede mirar todo. Para cambiar algo, escribe la contraseña de cambios.</p>
   <input id="kp-in" type="password" autocomplete="off" aria-label="Contraseña de cambios">${ui.kErr?`<div class="info" style="color:var(--warn);margin-top:6px">${esc(ui.kErr)}</div>`:''}
