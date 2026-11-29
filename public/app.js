@@ -512,7 +512,9 @@ function itemCard(d,it,tm){const w=pd(d).getDay(),dd=pd(d);const[sn,st]=SVC[w];
   for(const s of it.slots)if(s.pair||s.pairOf){const o=person(as[s.pair||s.pairOf]),n=(s.l.match(/pareja \d/)||['pareja'])[0];info.push(isec(`Tu pareja (${n})`,`<div class="tv">${o?esc(o.name):'<i>Sin asignar todavía</i>'}</div>`))}
   if(has(s=>s.k==='ent')){const nm=ks=>ks.map(k=>person(as[k])).filter(Boolean).map(x=>esc(x.name)).join(', ')||'<i>sin asignar</i>';
     const sl=slotsAt(d),rec=['ofr1','ofr2','ofr3','ofr4'].filter(k=>sl.some(z=>z.k===k)),grd=['grd1','grd2','grd3'].filter(k=>sl.some(z=>z.k===k));
-    info.push(isec('Ofrendas de este culto',`<div class="kv" style="margin-top:0"><span>Recogen</span>${nm(rec)}</div><div class="kv"><span>Guardan</span>${nm(grd)}</div>`))}
+    const nmy=ks=>{const n=ks.map(k=>person(as[k])).filter(Boolean).map(x=>esc(x.name));return n.length?n.join(' y '):'<i>sin asignar</i>'};
+    const prs=[['Pareja 1',['ofr1','ofr2']],['Pareja 2',['ofr3','ofr4']]].filter(([,ks])=>ks.some(k=>rec.includes(k)));
+    info.push(isec('Ofrendas de este culto',prs.map(([l,ks],i)=>`<div class="kv"${i?'':' style="margin-top:0"'}><span>${l}</span>${nmy(ks.filter(k=>rec.includes(k)))}</div>`).join('')+`<div class="kv"><span>Guardan</span>${nm(grd)}</div>`))}
   // 2. Información del culto
   if((w===4||w===0)&&t&&!preaching&&!it.pre&&has(s=>s.area==='pulpito'||s.area==='trad')){
     if(!trPred)info.unshift(isec('Enseñanza del culto',`<div class="tv">${esc(t.title)}</div><div class="sub2">Predica: ${preacher?esc(preacher.name):'sin asignar'}</div>`+(isTrad?fichaRows('t',t,tradLangs(me())):'')));
@@ -634,7 +636,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '16.3';
+const APPV = '16.4';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
