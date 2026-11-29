@@ -14,10 +14,10 @@ App web instalable (PWA) para organizar las labores del grupo de Pistoriusstraß
 ## Cómo publicar (siempre así)
 
 1. Cambiar el código.
-2. **Subir la versión en 3 sitios** (cada publicación sube +0.1, hoy va en **16.4**):
+2. **Subir la versión en 3 sitios** (cada publicación sube +0.1, hoy va en **16.5**):
    - `public/app.js` → `const APPV = 'X.Y'`
    - `public/version.json` → `{"v":"X.Y"}`
-   - `public/sw.js` → `const CACHE = 'labores-vNN'` (+1, hoy `labores-v170`)
+   - `public/sw.js` → `const CACHE = 'labores-vNN'` (+1, hoy `labores-v171`)
 3. `node --check public/app.js`
 4. Probar (ver «Pruebas»).
 5. `git commit` con mensaje en español «Versión X.Y: qué cambió» y `git push origin main`. Cloudflare publica solo en 1–2 min.
@@ -98,7 +98,7 @@ netlify.toml        Desactivado (ignore = "exit 0"); ya no se usa Netlify
 - **Preámbulos:** estudio bíblico = mismo preámbulo el martes y el sábado de la semana, rueda de 5 (`PRE_EB`); transmisión = rueda propia (`PRE_TR`); alabanza Lun/Mié/Vie = `preamb()`.
 - **Gabriela:** ve «Alabanza (vas tú)» los Lun/Mié/Vie en que David no tiene labor (no se le asigna nada).
 - **Fichas:** enlaces de Drive por enseñanza y por idioma. Todo el equipo de alemán ve el de alemán y todo el de inglés el de inglés (por reemplazos de último momento). Leipzig: solo el equipo de traducción; quienes viajan ven los dos.
-- **Ofrendas:** «pareja 1 / pareja 2» y cada uno ve a su pareja (sin teléfono: el teléfono solo lo ve el admin). Quien tiene «Entrega de ofrendas» ve en su tarjeta, por grupo, «Pareja 1: A y B», «Pareja 2: C y D» (solo domingo) y «Guardan».
+- **Ofrendas:** «pareja 1 / pareja 2» y cada uno ve a su pareja (sin teléfono: el teléfono solo lo ve el admin). Quien tiene «Entrega de ofrendas» ve en su tarjeta, por grupo, «Pareja 1: A y B», «Pareja 2: C y D» (solo domingo) y «Guardan»; si un puesto de la pareja está vacío sale «falta una persona» en naranja (`.ofmiss`).
 - **Avisos por cambios del admin:** solo en meses publicados y fechas futuras; se avisa a quien entra y a quien sale (asignar, Leipzig, volver a generar, quitar persona → `schedDiffNotify()`). «Volver a generar» no toca los días que ya pasaron.
 - **«Llego tarde» de quien solo guarda ofrendas:** guardar es en medio del culto, así que el aviso (`late()`) no pide ayuda ni trae «Yo ayudo»; va al equipo de ofrendas y de púlpito de ese culto, al pastor y al admin, con «no hace falta reemplazo». En todo aviso de «llego tarde» (`late:true`), el **pastor, el admin o los de púlpito** tienen «Gracias por el aviso» (`late-thx`, `thxRow`): le llega a quien avisó «¡Gracias por el aviso! 🙏» y en el aviso queda «✓ X agradeció el aviso». Estos avisos no llevan «Ver ›». Los avisos viejos de quien solo guarda («(Ofrendas · guardan)», `grdOnly`) tampoco muestran «Yo ayudo».
 - **Quitar persona:** se marca `deleted` (no se borra del arreglo), sale de las labores que vienen (se rellenan) y se borran sus filas en members, push_subs y private_info.
@@ -161,7 +161,7 @@ iPhone: en `sw.js` solo opciones básicas de notificación (vibrate/renotify/act
 - **Mi calendario › Mi mes:** al tocar un día de la cuadrícula se abre una ventana (`calSheet`, `ui.calPop`) con lo que toca ese día; ya no se muestra debajo. botones «Calendario | Lista» (`ui.cv`, se recuerda en el aparato). La lista es compacta (una fila por cada culto del mes con labor, también los pasados en gris; hoy con el número en dorado: día, hora, culto y labores en texto), sin detalles ni botones.
 - **Horario en celular (`horMobile`, <1024 px; en PC sigue la tabla grande):** «Organización del mes» plegada en una fila; barra «N puestos por revisar · Ver/Siguiente» (`gap-go`); dos vistas (al entrar a Horario siempre abre **Por día** en el próximo culto; en PC sigue la Tabla): **Por día** (semana con flechas `ui.hw`, 7 botones de día `ui.hd`, el culto completo agrupado por equipo, tocar un nombre abre el selector) y **Tabla** compacta (nombres abreviados con `shortNames()`, cabe sin deslizar; tocar una celda lleva a ese día).
 - «No puedo ir» y «Llego tarde» quedan siempre visibles en cada tarjeta (no esconderlos en un menú), pero como acciones discretas: fila al pie con línea fina, enlaces de texto gris con ícono (`.acts.quiet` / `.qa`), no botones grandes.
-- En PC, junto al título «Labores Berlín» del menú lateral sale la versión (`.sver`, «v16.4», toma `APPV`).
+- En PC, junto al título «Labores Berlín» del menú lateral sale la versión (`.sver`, «v16.5», toma `APPV`).
 - Espaciado en pasos de 8 px; **16 px entre contenido y botones**.
 - Una acción principal por pantalla; lo poco usado o delicado en menú ⋯ o con confirmación.
 - Estado como etiqueta (● Publicado / ● Borrador), filas que dicen cómo va («2 de 22 enviaron ›»).
