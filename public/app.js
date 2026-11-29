@@ -414,7 +414,7 @@ function render(){if(ui.flash&&ui.flashFor!==ui.flash){ui.flashFor=ui.flash;clea
   $('app').innerHTML=`<div class="wrap ${(ui.tab==='hor'&&ui.view==='grid')||(ui.tab==='cal'&&ui.mv==='equipo')?'wide':''} ${dash?'dash':''}"><div class="top"><div class="brand">Labores Berlín<small>Pistoriusstraße 114</small></div>
     ${hdr(p)}</div>${ui.viewAs?`<div class="viewas">Viendo como <b>${esc(p.name)}</b><button class="linkbtn" data-a="logout">Volver a mi cuenta</button></div>`:''}
     ${ui.upd?`<div class="banner ok" style="display:flex;align-items:center;justify-content:space-between;gap:10px">Hay una versión nueva (${esc(ui.upd)}).<button class="btn sm" data-a="upd">Actualizar</button></div>`:''}${ui.toast?`<div class="banner warnbn">${esc(ui.toast)}</div>`:''}<div class="banner ${SYNC==='ok'?'':'warnbn'}" ${SYNC==='ok'?'hidden':''}>${{ok:'',loading:'Conectando…',slow:'La conexión está lenta. Lo que ves puede no estar al día.',local:'Sin conexión: los cambios quedan solo en este aparato.',error:'No se pudo guardar. Revisa la conexión a internet.'}[SYNC]}</div><div class="pg">${body}</div></div>
-    <nav class="tabs" ${gate?'hidden':''}><div class="sbrand"><img src="icon-192.png" alt="" width="40" height="40"><div>Labores Berlín <span class="sver">v${APPV}</span><small>Pistoriusstraße 114</small></div></div>${tabs.filter(t=>!menuTabs(p).some(m=>m[0]===t[0])).map(([k,l])=>{const b=k==='mis'?pendingFor(p).length+myMeets(p).filter(m=>!m.rsvp[p.id]).length+introPend(p).length:0;return `<button data-a="tab" data-v="${esc(k)}" ${ui.tab===k?'aria-current="page"':''}>${ICON[k]}${l}${b?`<span class="bdg">${b}</span>`:''}</button>`}).join('')}<button class="sonly" data-a="tab" data-v="aj" ${ui.tab==='aj'?'aria-current="page"':''}>${ICON.aj}Ajustes</button><div class="sfoot"><i></i>Versión ${APPV}</div></nav>${ui.priv?privSheet():''}${ui.flash?`<div class="toast" role="status">${esc(ui.flash)}</div>`:''}${ui.menu?menuSheet(p):''}${ui.edit&&ui.tab==='hor'&&p.admin?pickSheet():''}${ui.mrow&&ui.tab==='hor'?mrowSheet(p):''}${ui.hmenu&&ui.tab==='hor'&&p.admin?hmenuSheet():''}${ui.bell?bellSheet(p):''}${ui.calPop&&ui.tab==='cal'?calSheet(p):''}${ui.lzPop&&ui.tab==='lz'?lzSheet(p):''}`;
+    <nav class="tabs" ${gate?'hidden':''}><div class="sbrand"><img src="icon-192.png" alt="" width="40" height="40"><div>Labores Berlín <span class="sver">v${APPV}</span><small>Pistoriusstraße 114</small></div></div>${tabs.filter(t=>!menuTabs(p).some(m=>m[0]===t[0])).map(([k,l])=>{const b=k==='mis'?pendingFor(p).length+myMeets(p).filter(m=>!m.rsvp[p.id]).length+introPend(p).length:0;return `<button data-a="tab" data-v="${esc(k)}" ${ui.tab===k?'aria-current="page"':''}>${ICON[k]}${l}${b?`<span class="bdg">${b}</span>`:''}</button>`}).join('')}<button class="sonly" data-a="tab" data-v="aj" ${ui.tab==='aj'?'aria-current="page"':''}>${ICON.aj}Ajustes</button><div class="sfoot"><i></i>Versión ${APPV}</div></nav>${ui.priv?privSheet():''}${ui.flash?`<div class="toast" role="status">${esc(ui.flash)}</div>`:''}${ui.menu?menuSheet(p):''}${ui.edit&&ui.tab==='hor'&&p.admin?pickSheet():''}${ui.mrow&&ui.tab==='hor'?mrowSheet(p):''}${ui.hmenu&&ui.tab==='hor'&&p.admin?hmenuSheet():''}${ui.bell?bellSheet(p):''}${ui.kPin?kioskPinSheet():''}${ui.calPop&&ui.tab==='cal'?calSheet(p):''}${ui.lzPop&&ui.tab==='lz'?lzSheet(p):''}`;
 }
 const $=id=>document.getElementById(id);
 // iPhone/iPad: el sistema difumina una franja bajo la barra de estado; se deja más aire arriba para que el título no quede dentro.
@@ -636,7 +636,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '16.5';
+const APPV = '16.6';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -716,7 +716,7 @@ function tActs(t,mov){const id=t.id,pin=isPinned(t),i=mov.indexOf(t),n=mov.lengt
 function nameEd(kind,id,val,ph,bold){const k=kind+'|'+id;
   if(ui.edName===k)return `<div class="inline" style="gap:6px;margin:4px 0;flex-wrap:nowrap"><input id="ne-in" type="text" value="${esc(val)}" placeholder="${esc(ph||'Escribe el nombre')}" style="flex:1;min-width:0" data-k="${esc(k)}"><button class="btn sm" data-a="ne-save" data-v="${esc(k)}">Guardar</button><button class="x" data-a="ne-x" aria-label="Cancelar">✕</button></div>`;
   return `<div class="nrow">${bold?`<b>${esc(val||ph)}</b>`:`<small>${esc(val||ph)}</small>`}<button class="pen" data-a="ne-edit" data-v="${esc(k)}" aria-label="Editar nombre">${PENCIL}</button></div>`}
-document.addEventListener('keydown',e=>{if(e.target.id==='gr-in'){if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=gr-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=gr-x]');b&&b.click()}return}if(e.target.id!=='ne-in')return;if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=ne-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=ne-x]');b&&b.click()}});
+document.addEventListener('keydown',e=>{if(e.target.id==='kp-in'&&e.key==='Enter'){e.preventDefault();kioskTry();return}if(e.target.id==='gr-in'){if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=gr-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=gr-x]');b&&b.click()}return}if(e.target.id!=='ne-in')return;if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=ne-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=ne-x]');b&&b.click()}});
 /* ---- Privacidad ---- */
 const privOk=p=>!!(p&&p.privacy&&p.privacy.v===window.PRIV_V);
 function privSheet(){const L=ui.privLang||'es';
@@ -1519,8 +1519,30 @@ function vPer(){
 /* ---------- acciones ---------- */
 // «Ver como» otra persona: solo para mirar. Estas acciones no cambian nada guardado.
 const VIEWOK=new Set(['gr-more','dkn','cal-x','lzv','lzy','lzm','lzday','lz-x','org-tog','hw','hd','gap-go','hcell','msg-old','rsvp-ed','cv','lsel','dm','ic-go','logout','viewas','tab','month','area','view','mv','cm','selday','out-open','late-open','panel-x','pdf','dlpdf','msg-open','msg-x','md-x','m-open','m-del-no','av-list','av-all','priv-open','priv-x','priv-lang','cal-g','ne-x','t-past','upd','cal-hide','menu','n-go','rep-x','mrow','mrow-x','hmenu','hmenu-x','dk-day','dk-week','dk-go','dk-hor','bell','sheet-x','av-mode','av-open','av-close','regen-no','pick-x','open','delp-no','t-del-no','tr-done','install','install-x','push-on','cal-get','cal-copy','del-no','av-x']);
+/* Computadora de sonido: para hacer cambios pide la contraseña de cambios (se guarda solo su huella SHA-256). Queda desbloqueada 15 min. */
+const KPH='0fcaff49b4921d6855e3f7c4483ba6e16b809c444cbaf74638e15e72530e6e01';
+const kioskLocked=()=>isKiosk()&&!ui.viewAs&&!(ui.kUntil>Date.now());
+const KFREE=new Set(['kp-ok','kp-x','menu','bell','sheet-x','priv-open','priv-x','upd','install','install-x']);
+function kioskPinSheet(){return `<div class="scrim" data-a="kp-x"></div><div class="pop kpin" role="dialog" aria-label="Contraseña para hacer cambios"><div class="dayhead"><b>Contraseña para hacer cambios</b><button class="x" data-a="kp-x" aria-label="Cerrar">✕</button></div>
+  <p class="info" style="margin:4px 0 12px">En esta computadora se puede mirar todo. Para cambiar algo, escribe la contraseña de cambios.</p>
+  <input id="kp-in" type="password" autocomplete="off" aria-label="Contraseña de cambios">${ui.kErr?`<div class="info" style="color:var(--warn);margin-top:6px">${esc(ui.kErr)}</div>`:''}
+  <div class="inline" style="margin-top:16px"><button class="btn" data-a="kp-ok">Desbloquear</button><button class="btn ghost" data-a="kp-x">Cancelar</button></div></div>`}
+function sha256hex(str){const K=[],H=[];let n=2,c=0;const fr=x=>(x-Math.floor(x))*4294967296|0;while(c<64){let pr=true;for(let f=2;f*f<=n;f++)if(n%f===0){pr=false;break}if(pr){if(c<8)H[c]=fr(Math.pow(n,1/2));K[c++]=fr(Math.pow(n,1/3))}n++}
+  const b=[...new TextEncoder().encode(str)],l=b.length*8;b.push(0x80);while(b.length%64!==56)b.push(0);for(let i=7;i>=0;i--)b.push(i>3?0:(l>>>(i*8))&255);
+  const r=(x,y)=>(x>>>y)|(x<<(32-y)),h=H.slice();
+  for(let o=0;o<b.length;o+=64){const w=[];for(let i=0;i<16;i++)w[i]=(b[o+i*4]<<24)|(b[o+i*4+1]<<16)|(b[o+i*4+2]<<8)|b[o+i*4+3];
+    for(let i=16;i<64;i++){const s0=r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3),s1=r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
+    let[A,B,C,D,E,F,G,I]=h;for(let i=0;i<64;i++){const t1=(I+(r(E,6)^r(E,11)^r(E,25))+((E&F)^(~E&G))+K[i]+w[i])|0,t2=((r(A,2)^r(A,13)^r(A,22))+((A&B)^(A&C)^(B&C)))|0;I=G;G=F;F=E;E=(D+t1)|0;D=C;C=B;B=A;A=(t1+t2)|0}
+    h[0]=(h[0]+A)|0;h[1]=(h[1]+B)|0;h[2]=(h[2]+C)|0;h[3]=(h[3]+D)|0;h[4]=(h[4]+E)|0;h[5]=(h[5]+F)|0;h[6]=(h[6]+G)|0;h[7]=(h[7]+I)|0}
+  return h.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+async function kioskTry(){const i=$('kp-in'),val=(i&&i.value||'').trim();let h='';try{h=sha256hex(val)}catch(e){}
+  if(h!==KPH){ui.kErr='Contraseña incorrecta.';render();setTimeout(()=>{const i=$('kp-in');if(i)i.focus()},30);return}
+  ui.kUntil=Date.now()+15*60e3;ui.kPin=false;ui.kErr='';const pd_=ui.kPend;ui.kPend=null;ui.flash='Listo: puedes hacer cambios durante 15 minutos.';render();
+  if(pd_){setTimeout(()=>{const el=[...document.querySelectorAll('[data-a]')].find(x=>x.dataset.a===pd_.a&&(x.dataset.v||'')===(pd_.v||''));if(el)el.click()},40)}}
 const viewOnly=()=>{ui.flash=`Estás viendo la app como ${(me()||{}).name||'otra persona'}: solo para mirar. Toca «Volver a mi cuenta» para hacer cambios.`;ui.panel=null;render()};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;const a=t.dataset.a,v=t.dataset.v,p=me();
+  if(a==='kp-x'){ui.kPin=false;ui.kPend=null;ui.kErr='';render();return}if(a==='kp-ok'){kioskTry();return}
+  if(kioskLocked()&&!VIEWOK.has(a)&&!KFREE.has(a)){ui.kPin=true;ui.kErr='';ui.kPend={a,v};ui.menu=false;ui.bell=false;render();setTimeout(()=>{const i=$('kp-in');if(i)i.focus()},30);return}
   if(ui.viewAs&&!VIEWOK.has(a)){viewOnly();return}
   if(ui.hmenu&&!['hmenu','hmenu-x'].includes(a))ui.hmenu=false;
   if(a==='tab'||a==='month'){ui.mrow=null}
@@ -1721,6 +1743,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   default:return}
   save();render()});
 document.addEventListener('change',e=>{const t=e.target.closest('[data-c]');if(!t)return;const c=t.dataset.c,v=t.dataset.v||'',p=me();
+  if(kioskLocked()&&!['md','md-area'].includes(c)){ui.kPin=true;ui.kErr='';ui.kPend=null;render();setTimeout(()=>{const i=$('kp-in');if(i)i.focus()},30);return}
   if(ui.viewAs&&!['md','md-area'].includes(c)){viewOnly();return}
   switch(c){
   case'cell':{const[d,k]=v.split('|');const ym=d.slice(0,7);const as=state.schedules[ym][d]=state.schedules[ym][d]||{};if(t.value)as[k]=t.value;else delete as[k];ui.edit=null;break}
