@@ -569,7 +569,7 @@ function outReq(d){const p=me(),as=schedOf(d);if(!as)return;
   if(!p.blocked.includes(d))p.blocked.push(d);
   for(const s of mine){
     if(s.tag==='grd'){const r=forceGrd(d.slice(0,7),d,s.k,p.id);
-      if(r){notify([r.p.id],`Te toca guardar las ofrendas el ${fmt(d)}: reemplazas a ${p.name.replace(/\.$/,'')}.${r.freed.length?' Se te liberó de: '+r.freed.map(k=>slotOf(d,k).l.toLowerCase()).join(', ')+'.':''}`);
+      if(r){notify([r.p.id],`Ahora colaboras guardando las ofrendas el ${fmt(d)}: reemplazas a ${p.name.replace(/\.$/,'')}.${r.freed.length?' Se te liberó de: '+r.freed.map(k=>slotOf(d,k).l.toLowerCase()).join(', ')+'.':''}`);
         notify([...svcPeople(d,z=>z.area==='ofr'||z.area==='pulpito'),...admins()],`${r.p.name} reemplaza a ${p.name} guardando las ofrendas el ${fmt(d)}.`);
         state.reqs.push({id:uid(),date:d,k:s.k,from:p.id,cands:[],declined:[],status:'done',by:r.p.id,ts:Date.now()})}
       else notify(admins(),`${p.name} no puede guardar las ofrendas el ${fmt(d)} y no hay reemplazo disponible.`);
@@ -577,7 +577,7 @@ function outReq(d){const p=me(),as=schedOf(d);if(!as)return;
     const c=candFor(d,s.k,p.id,as);
     const rid=uid();state.reqs.push({id:rid,date:d,k:s.k,from:p.id,cands:c.map(x=>x.id),declined:[],status:c.length?'open':'none',ts:Date.now()});
     notify([...svcPeople(d,z=>z.area===s.area||z.area==='pulpito'),...admins()],`${p.name} no puede ir el ${fmt(d)} (${s.l}). ${c.length?`Se pregunta a ${c.length} ${c.length===1?'persona':'personas'} si pueden reemplazar.`:'No hay nadie disponible: el administrador debe asignar a alguien.'}`,{req:rid})}
-  ui.flash=mine.length?'Listo. Se está buscando reemplazo y tu equipo ya fue avisado.':null}
+  ui.flash=mine.length?'Listo. Se está buscando reemplazo y tu equipo ya fue avisado.':'Anotado: ese día no puedes ir.'}
 function accept(id){const r=state.reqs.find(x=>x.id===id),p=me();if(!r||r.status!=='open')return;
   const as=schedOf(r.date),s=slotOf(r.date,r.k),slots=slotsAt(r.date);
   if(as[r.k]){r.status='done';ui.flash='Otra persona ya tomó este puesto. Gracias.';return}
@@ -640,7 +640,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '16.8';
+const APPV = '16.9';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -1580,7 +1580,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   case'out-yes':outReq(v);ui.panel=null;break;
   case'late-yes':late(v,($('late-msg').value||'').trim());ui.panel=null;break;
   case'acc':t.disabled=true;refetch().catch(()=>{}).then(()=>{resolveMe();accept(v);save();render()});return;
-  case'dec':decline(v);break;
+  case'dec':decline(v);ui.flash='Anotado: no puedes. Se le pregunta a otros.';break;
   case'pdf':savePdf(ui.month);return;
   case'dlpdf':dlPdf(v);return;
   case'msg-ok':{const m=state.msgs.find(x=>x.id===v);if(m&&!(m.seen||[]).includes(p.id)){m.seen=[...(m.seen||[]),p.id];ui.flash='Mensaje guardado en «leídos».'}break}
@@ -1590,8 +1590,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   case'msg-x':ui.compose=false;break;
   case'msg-send':{const txt=($('msg-text').value||'').trim(),area=$('msg-area').value;if(!txt)return;
     const mid=uid();state.msgs.push({id:mid,month:ui.month,area,text:txt,from:p.id,ts:Date.now()});
-    notify(teamIds(area),`${p.name} dejó un mensaje para ${area==='all'?'todos':'el equipo de '+AREAN[area].toLowerCase()} (${MES[+ui.month.slice(5,7)-1]}):`,{msg:mid,push:{title:`${p.name} → ${area==='all'?'Todos los equipos':'Equipo de '+AREAN[area].toLowerCase()}`,body:txt.slice(0,240)}});ui.compose=false;break}
-  case'msg-del':state.msgs=state.msgs.filter(m=>m.id!==v);break;
+    const n=notify(teamIds(area),`${p.name} dejó un mensaje para ${area==='all'?'todos':'el equipo de '+AREAN[area].toLowerCase()} (${MES[+ui.month.slice(5,7)-1]}):`,{msg:mid,push:{title:`${p.name} → ${area==='all'?'Todos los equipos':'Equipo de '+AREAN[area].toLowerCase()}`,body:txt.slice(0,240)}});ui.compose=false;ui.flash=`Mensaje enviado a ${n} ${n===1?'persona':'personas'}.`;break}
+  case'msg-del':state.msgs=state.msgs.filter(m=>m.id!==v);ui.flash='Mensaje borrado.';break;
   case'late-thx':{const n=state.notifs.find(x=>x.id===v);if(!n||n.thx)break;n.thx={by:p.id,ts:Date.now()};notify([n.from],`${p.name}: ¡Gracias por el aviso! 🙏`,{push:{title:'Gracias por el aviso',body:`${p.name} recibió tu aviso de que llegas tarde.`}});ui.flash='Listo, se le agradeció el aviso.';break}
   case'help':{const n=state.notifs.find(x=>x.id===v);if(!n||n.helper)break;n.helper=p.id;
     notify([n.from],`${p.name} te ayuda mientras llegas el ${fmt(n.date)}.`);
@@ -1601,28 +1601,28 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   case'md-send':{const d=ui.md;for(const f of ['title','date','time','place','notes']){const el=$('md-'+f);if(el&&el.value!==undefined)d[f]=el.value.trim()}
     if(!d.title||!d.date){ui.mdErr='Escribe el título y la fecha.';break}if(!d.areas.length){ui.mdErr='Elige al menos un equipo.';break}
     const m={id:uid(),...d,areas:[...d.areas],from:p.id,ts:Date.now(),rsvp:{}};state.meets.push(m);
-    notify(invitees(m),`${p.name} convoca a reunión: ${m.title} · ${fmt(m.date)}${m.time?' '+m.time:''}. Confirma en Labores.`);ui.meet=false;ui.md=null;break}
+    const n=notify(invitees(m),`${p.name} convoca a reunión: ${m.title} · ${fmt(m.date)}${m.time?' '+m.time:''}. Confirma en Labores.`);ui.meet=false;ui.md=null;ui.flash=`Reunión creada. Se invitó a ${n} ${n===1?'persona':'personas'}.`;break}
   case'm-open':ui.mOpen=ui.mOpen===v?null:v;break;
   case'm-del':ui.mDel=v;break;
   case'm-del-no':ui.mDel=null;break;
-  case'm-del-yes':{const m=state.meets.find(x=>x.id===v);if(m){notify(invitees(m),`Se canceló la reunión «${m.title}» del ${fmt(m.date)}.`);state.meets=state.meets.filter(x=>x.id!==v)}ui.mDel=null;break}
+  case'm-del-yes':{const m=state.meets.find(x=>x.id===v);if(m){const n=notify(invitees(m),`Se canceló la reunión «${m.title}» del ${fmt(m.date)}.`);state.meets=state.meets.filter(x=>x.id!==v);ui.flash=`Reunión cancelada. Se avisó a ${n} ${n===1?'persona':'personas'}.`}ui.mDel=null;break}
   case'rsvp':{const[id,val]=v.split('|');const m=state.meets.find(x=>x.id===id);if(m){m.rsvp[p.id]=val;ui.rsvpEd=null;ui.flash=val==='yes'?`Listo, te esperamos. La reunión quedó en tus labores del ${fmt(m.date)}.`:'Anotado: no puedes asistir.'}break}
   case'rsvp-ed':ui.rsvpEd=v;ui.tab='mis';scrollTo(0,0);break;
-  case'readall':for(const n of state.notifs)if(n.to.includes(p.id)&&!n.read.includes(p.id))n.read.push(p.id);break;
+  case'readall':for(const n of state.notifs)if(n.to.includes(p.id)&&!n.read.includes(p.id))n.read.push(p.id);ui.flash='Avisos marcados como leídos.';break;
   case'gen':{const ym=ui.month,old=JSON.parse(JSON.stringify(state.schedules[ym]||{})),before={};for(const d of monthDates(ym))before[d]=old[d]||{};
     generate(ym);for(const d in old)if(d<today||svcGone(d))state.schedules[ym][d]=old[d];
     const n=schedDiffNotify(before);ui.regen=false;ui.flash=isPub(ym)?`Horario generado de nuevo (los días que ya pasaron no cambian).${n?` Se avisó a ${n} ${n===1?'persona':'personas'} de sus cambios.`:''}`:'Horario generado de nuevo.';break}
   case'publish':{state.published=state.published||{};state.published[ui.month]=Date.now();const mes=MES[+ui.month.slice(5,7)-1];
-    notify(servers(),`Ya está publicado el horario de ${mes}. Revisa tus labores.`,{push:{title:`Horario de ${mes}`,body:'Ya puedes ver tus labores del mes en la app.'}});break}
-  case'unpublish':if(state.published)delete state.published[ui.month];break;
+    const n=notify(servers(),`Ya está publicado el horario de ${mes}. Revisa tus labores.`,{push:{title:`Horario de ${mes}`,body:'Ya puedes ver tus labores del mes en la app.'}});ui.flash=`Horario de ${mes} publicado. Se avisó a ${n} ${n===1?'persona':'personas'}.`;break}
+  case'unpublish':if(state.published)delete state.published[ui.month];ui.flash=`El horario de ${MES[+ui.month.slice(5,7)-1]} volvió a borrador: ya no lo ven los demás.`;break;
   case'av-ask':ui.avAsk=true;break;
   case'av-x':ui.avAsk=false;break;
   case'av-send':{const dl=($('av-deadline').value||'').trim();if(!dl)return;state.avReqs=state.avReqs||{};state.avReqs[ui.month]={deadline:dl,ts:Date.now(),done:{}};ui.avAsk=false;const mes=MES[+ui.month.slice(5,7)-1];
-    notify(servers(),`Marca los días que no puedes servir en ${mes}, antes del ${fmt(dl)}. Está arriba en Labores.`,{push:{title:`Disponibilidad de ${mes}`,body:`Marca los días que no puedes antes del ${fmt(dl)}.`}});break}
+    const n=notify(servers(),`Marca los días que no puedes servir en ${mes}, antes del ${fmt(dl)}. Está arriba en Labores.`,{push:{title:`Disponibilidad de ${mes}`,body:`Marca los días que no puedes antes del ${fmt(dl)}.`}});ui.flash=`Pedido de disponibilidad enviado a ${n} ${n===1?'persona':'personas'}.`;break}
   case'av-list':ui.avList=!ui.avList;break;
   case'av-all':ui.avAll=!ui.avAll;break;
-  case'f-done':{const[kd,iv]=v.split('|');const x=(kd==='l'?state.leipzig:state.teachings).find(z=>z.id===iv);if(x)x.done=!x.done;break}
-  case'pd-del':{const d=(state.privDocs||[]).find(x=>x.id===v);if(d){state.privDocs=state.privDocs.filter(x=>x.id!==v);if(AS&&d.pdf)AS.delete(d.pdf.id).catch(()=>{})}break}
+  case'f-done':{const[kd,iv]=v.split('|');const x=(kd==='l'?state.leipzig:state.teachings).find(z=>z.id===iv);if(x){x.done=!x.done;ui.flash=x.done?'Marcada como lista.':'Desmarcada.'}break}
+  case'pd-del':{const d=(state.privDocs||[]).find(x=>x.id===v);if(d){state.privDocs=state.privDocs.filter(x=>x.id!==v);if(AS&&d.pdf)AS.delete(d.pdf.id).catch(()=>{});ui.flash='Documento quitado.'}break}
   case'priv-open':ui.priv=true;ui.menu=false;break;
   case'priv-x':ui.priv=false;break;
   case'priv-lang':ui.privLang=v;break;
@@ -1667,7 +1667,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   case'dkn':{const o=ui.dkN===undefined?(()=>{try{return localStorage.getItem('lb-dkn')==='1'}catch(e){return false}})():ui.dkN;ui.dkN=!o;try{localStorage.setItem('lb-dkn',ui.dkN?'1':'0')}catch(e){}break}
   case'bell':ui.menu=false;ui.bell=true;ui.bellNew=state.notifs.filter(n=>n.to.includes(p.id)&&!n.read.includes(p.id)).map(n=>n.id);if(!ui.viewAs)for(const n of state.notifs)if(ui.bellNew.includes(n.id))n.read.push(p.id);break;
   case'sheet-x':ui.menu=false;ui.bell=false;ui.bellNew=[];break;
-  case'photo-del':delete p.photo;break;
+  case'photo-del':delete p.photo;ui.flash='Foto quitada.';break;
   case'cal-get':ui.calErr='';SB.functions.invoke('push',{body:{mode:'caltoken'}}).then(r=>{if(r.error||!r.data||!r.data.me)ui.calErr='No se pudo crear el enlace. Inténtalo de nuevo.';else ui.cal=r.data;render()}).catch(()=>{ui.calErr='No se pudo crear el enlace. Revisa tu conexión.';render()});return;
   case'cal-copy':try{navigator.clipboard.writeText(v).then(()=>{ui.calCopied=v;render()})}catch(e){prompt('Copia este enlace:',v)}return;
   case'av-mode':ui.avMode=v;break;
@@ -1708,16 +1708,16 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
     for(const k in state.fixed||{})for(const w in state.fixed[k])if(state.fixed[k][w]===v)delete state.fixed[k][w];
     for(const d of dates){const ym=d.slice(0,7),as=state.schedules[ym][d];for(const k in as)if(as[k]===v){delete as[k];refill(ym,d,k)}}
     const n=schedDiffNotify(bf);ui.flash=`Persona quitada.${dates.length?` Sus labores de las próximas fechas se reasignaron${n?` y se avisó a ${n} ${n===1?'persona':'personas'}`:''}.`:''}`;ui.delp=null;ui.open=null;break}
-  case'addp':{const n=$('np-name').value.trim();if(!n)return;const id=uid();state.people.push(P(id,n,$('np-sex').value,[]));ui.open=id;break}
-  case't-add':{const n=$('t-new').value.trim();if(!n)return;const id=uid();state.teachings.push({id,title:n});dupFlash(id);break}
-  case'pdfdel':{const[kd,iv,l='de']=v.split('|');const x=pdfList(kd).find(z=>z.id===iv),fk=LANGF[l];if(x&&x[fk]){const aid=x[fk].id;delete x[fk];if(AS)AS.delete(aid).catch(()=>{})}break}
+  case'addp':{const n=$('np-name').value.trim();if(!n)return;const id=uid();state.people.push(P(id,n,$('np-sex').value,[]));ui.open=id;ui.flash=`${n} agregado. Ahora elige sus labores.`;break}
+  case't-add':{const n=$('t-new').value.trim();if(!n)return;const id=uid();state.teachings.push({id,title:n});{const d=Object.keys(teachMap()).find(x=>teachMap()[x].id===id);ui.flash=d?`Enseñanza agregada: el ${fmt(d)}.`:'Enseñanza agregada.'}dupFlash(id);break}
+  case'pdfdel':{const[kd,iv,l='de']=v.split('|');const x=pdfList(kd).find(z=>z.id===iv),fk=LANGF[l];if(x&&x[fk]){const aid=x[fk].id;delete x[fk];if(AS)AS.delete(aid).catch(()=>{});ui.flash='Ficha quitada.'}break}
   case't-del':ui.tDel=v;render();return;
-  case't-del-ok':state.teachings=state.teachings.filter(t=>t.id!==v);ui.tDel=null;break;
+  case't-del-ok':state.teachings=state.teachings.filter(t=>t.id!==v);ui.tDel=null;ui.flash='Enseñanza quitada. Las que siguen se corrieron una fecha.';break;
   case't-del-no':ui.tDel=null;render();return;
   case't-up':case't-down':{const tm=teachMap(),dOf={};for(const d in tm)dOf[tm[d].id]=d;const mv=state.teachings.filter(t=>!isPinned(t)).sort((x,y)=>(dOf[x.id]||'9')<(dOf[y.id]||'9')?-1:1);const i=mv.findIndex(t=>t.id===v),j=a==='t-up'?i-1:i+1;if(i<0||j<0||j>=mv.length)return;
     const arr=state.teachings,ia=arr.indexOf(mv[i]),ib=arr.indexOf(mv[j]);[arr[ia],arr[ib]]=[arr[ib],arr[ia]];break}
   case't-pin':{const t=state.teachings.find(x=>x.id===v);if(!t)return;if(isPinned(t)){delete t.pin;delete t.pinAuto;t.unpinned=1;ui.flash='Soltada: ahora se corre con las demás.'}else{const tm=teachMap();const d=Object.keys(tm).find(k=>tm[k].id===v);if(!d)return;t.pin=d;delete t.unpinned;ui.flash=`Fija el ${fmt(d)}: ya no se corre.`}break}
-  case'tr-add':{const d=v;if(!d)return;state.transNo=(state.transNo||[]).filter(x=>x!==d);state.trans.push({id:uid(),date:d,link:$('tr-link').value.trim(),note:''});transFix(d);break}
+  case'tr-add':{const d=v;if(!d)return;state.transNo=(state.transNo||[]).filter(x=>x!==d);state.trans.push({id:uid(),date:d,link:$('tr-link').value.trim(),note:''});transFix(d);ui.flash=`Transmisión del ${fmt(d)} agregada. Las enseñanzas se acomodaron.`;break}
   case'gr-ed':case'gr-x':case'gr-save':case'gr-del':case'gr-del-no':case'gr-del-yes':{if(!canGrab(p))return;
     if(a==='gr-x'){ui.grabEd=null;break}if(a==='gr-del-no'){ui.grabDel=null;break}
     const[d,k]=String(v||'').split('|');if(!/^\d{4}-\d\d-\d\d$/.test(d||'')||!GRK.includes(k))return;
@@ -1730,8 +1730,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
     const g=state.grab[d]=state.grab[d]||{};g[k]=val;if(!g.title&&teachMap()[d])g.title=teachMap()[d].title;g.by=state.me;g.ts=Date.now();ui.grabEd=null;ui.flash='Grabación guardada.';break}
   case'gr-more':ui.grabN=(ui.grabN||2)+3;render();return;
   case'tr-edit':ui.trEdit=v;break;
-  case'tr-done':ui.trEdit=null;break;
-  case'tr-del':{const t=state.trans.find(x=>x.id===v);state.trans=state.trans.filter(x=>x.id!==v);if(t&&!svcGone(t.date))transFix(t.date);break}
+  case'tr-done':ui.trEdit=null;ui.flash='Transmisión guardada.';break;
+  case'tr-del':{const t=state.trans.find(x=>x.id===v);state.trans=state.trans.filter(x=>x.id!==v);if(t&&!svcGone(t.date))transFix(t.date);ui.flash='Transmisión quitada. Las enseñanzas se acomodaron.';break}
   case'lzv':ui.lzv=v;ui.lzPop=null;break;
   case'lzy':ui.lzy=(ui.lzy||+today.slice(0,4))+(+v);ui.lzm=null;break;
   case'lzm':ui.lzm=v;break;
@@ -1745,7 +1745,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
     if(l){const th=ds(new Date(pd(l.date).getTime()-2*864e5)),bf=snapDays([th,l.date]);fixDate(th);fixDate(l.date);const n=schedDiffNotify(bf);if(n)ui.flash=`Visita quitada. Se avisó a ${n} ${n===1?'persona':'personas'} de cambios en su labor.`}break}
   default:return}
   save();render()});
-document.addEventListener('change',e=>{const t=e.target.closest('[data-c]');if(!t)return;const c=t.dataset.c,v=t.dataset.v||'',p=me();
+document.addEventListener('change',e=>{const t=e.target.closest('[data-c]');if(!t)return;const c=t.dataset.c,v=t.dataset.v||'',p=me();const fl0=ui.flash;
   if(kioskLocked()&&!['md','md-area'].includes(c)){ui.kPin=true;ui.kErr='';ui.kPend=null;render();setTimeout(()=>{const i=$('kp-in');if(i)i.focus()},30);return}
   if(ui.viewAs&&!['md','md-area'].includes(c)){viewOnly();return}
   switch(c){
@@ -1757,7 +1757,7 @@ document.addEventListener('change',e=>{const t=e.target.closest('[data-c]');if(!
   case'lz-name':{const l=state.leipzig.find(x=>x.id===v);if(l)l.teaching=t.value.trim();break}
   case't-name':{const x=state.teachings.find(z=>z.id===v);if(x&&t.value.trim())x.title=t.value.trim();break}
   case'pred-pref':{p.predPref=p.predPref||{};if(t.value)p.predPref[v]=t.value;else delete p.predPref[v];break}
-  case'photo':{const f=t.files&&t.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const S=128,c=document.createElement('canvas');c.width=c.height=S;const k=Math.min(im.width,im.height),g=c.getContext('2d');g.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,S,S);URL.revokeObjectURL(u);p.photo=c.toDataURL('image/jpeg',.72);save();render()};im.onerror=()=>{ui.toast='No se pudo leer esa imagen.';render()};im.src=u;return}
+  case'photo':{const f=t.files&&t.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const S=128,c=document.createElement('canvas');c.width=c.height=S;const k=Math.min(im.width,im.height),g=c.getContext('2d');g.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,S,S);URL.revokeObjectURL(u);p.photo=c.toDataURL('image/jpeg',.72);ui.flash='Foto actualizada.';save();render()};im.onerror=()=>{ui.toast='No se pudo leer esa imagen.';render()};im.src=u;return}
   case'p-email':{const x=person(v),old=x.email||'';x.email=t.value.trim();syncMember(x,old);savePriv(x);break}
   case'p-name':if(t.value.trim())person(v).name=t.value.trim();break;
   case'p-sex':person(v).sex=t.value;break;
@@ -1770,6 +1770,7 @@ document.addEventListener('change',e=>{const t=e.target.closest('[data-c]');if(!
   case'md-area':{const a=ui.md.areas;ui.md.areas=t.checked?[...new Set([...a,v])]:a.filter(x=>x!==v);return}
   case't-start':if(t.value)state.teachStart=t.value;break;
   default:return}
+  if(ui.flash===fl0)ui.flash={'pred-pref':'Día de predicación guardado.','cell':'Guardado en el horario.','p-role':'Labores actualizadas.','p-flag':'Guardado.','t-start':'Fecha de inicio guardada. Las enseñanzas se acomodaron.','tr-text':'Transmisión guardada.'}[c]||(['me-name','me-phone','p-email','p-name','p-sex','p-phone','lz-name','t-name'].includes(c)?'Guardado.':fl0);
   save();render()});
 document.addEventListener('focusout',e=>{if(e.target.matches('select.cell')){setTimeout(()=>{if(ui.edit&&!document.activeElement?.matches('select.cell')){ui.edit=null;render()}},150)}});
 function resolveMe(){const em=((SESSION&&SESSION.user&&SESSION.user.email)||'').toLowerCase();
