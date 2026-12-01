@@ -558,7 +558,11 @@ function actions(d,it){const real=it.slots.filter(s=>s.k);
     return `<div class="panel"><label class="field" style="margin-bottom:8px">Mensaje para el equipo<textarea id="late-msg" rows="2" placeholder="Por ejemplo: llego unos 15 minutos tarde"></textarea></label>
       <div class="inline"><button class="btn sm" data-a="late-yes" data-v="${esc(d)}">Enviar aviso</button><button class="btn ghost sm" data-a="panel-x">Cancelar</button></div>
       <div class="info" style="margin-top:6px">Lo recibe tu equipo de ese culto, los de púlpito y el administrador.</div></div>`}
-  return `<div class="acts quiet">${real.length?`<button class="qa" data-a="out-open" data-v="${esc(d)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>No puedo ir</button>`:''}<button class="qa" data-a="late-open" data-v="${esc(d)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Llego tarde</button></div>`}
+  return `<div class="acts quiet">${real.length?`<button class="qa" data-a="out-open" data-v="${esc(d)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>No puedo ir</button>`:''}<button class="qa" data-a="late-open" data-v="${esc(d)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Llego tarde</button></div>${lateSent(d)}`}
+/* Confirmación fija en la tarjeta: ya avisó que llega tarde (y si alguien respondió). */
+function lateSent(d){const n=state.notifs.filter(x=>x.late&&x.from===state.me&&x.date===d).pop();if(!n)return'';
+  const h=n.helper&&person(n.helper),t=n.thx&&person(n.thx.by);
+  return `<div class="latesent">✓ Avisaste que llegas tarde (${esc(ago(n.ts))}).${h?` <b>${esc(h.name)}</b> ayuda mientras llegas.`:''}${t?` ${esc(t.name.split(' ')[0])} agradeció el aviso.`:''}${!h&&!t?' Tu equipo ya lo sabe.':''}</div>`}
 function outReq(d){const p=me(),as=schedOf(d);if(!as)return;
   const mine=slotsAt(d).filter(s=>as[s.k]===p.id);
   for(const s of mine)delete as[s.k];
@@ -596,9 +600,9 @@ function late(d,msg){const p=me(),as=schedOf(d)||{},mine=slotsAt(d).filter(s=>as
   // Guardar las ofrendas es más tarde, en medio del culto: no hace falta que alguien ayude mientras llega.
   const onlyGrd=mine.length?mine.every(s=>s.tag==='grd'):p.roles.includes('guardar');
   if(onlyGrd){const n=notify([...svcPeople(d,z=>z.area==='ofr'||z.area==='pulpito'),...pastors(),...admins()],`${p.name} llega un poco tarde al culto del ${fmt(d)} (${what})${msg?': «'+msg+'»':'.'} Guardar las ofrendas es más tarde en el culto, así que no hace falta reemplazo.`,{from:p.id,date:d,late:true});
-    ui.flash=`Aviso enviado a ${n} ${n===1?'persona':'personas'}.`;return}
+    ui.flash=`Listo, tu aviso se envió a ${n} ${n===1?'persona':'personas'}. No hace falta reemplazo.`;return}
   const n=notify([...svcPeople(d,z=>areas.has(z.area)||z.area==='pulpito'),...admins()],`${p.name} llega tarde al culto del ${fmt(d)} (${what})${msg?': «'+msg+'»':'.'} ¿Alguien puede ayudar mientras llega?`,{help:true,late:true,from:p.id,date:d});
-  ui.flash=`Aviso enviado a ${n} ${n===1?'persona':'personas'}.`}
+  ui.flash=`Listo, tu aviso se envió a ${n} ${n===1?'persona':'personas'}. Te avisaremos cuando alguien ayude mientras llegas.`}
 function ago(ts){const m=Math.round((Date.now()-ts)/6e4);if(m<1)return'ahora';if(m<60)return`hace ${m} min`;const h=Math.round(m/60);if(h<24)return`hace ${h} h`;const d=new Date(ts);return`${d.getDate()} ${MESS[d.getMonth()]}`}
 function pendingFor(p){return state.reqs.filter(r=>r.status==='open'&&r.date>=today&&r.cands.includes(p.id)&&!r.declined.includes(p.id))}
 const DOWN=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -636,7 +640,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '16.7';
+const APPV = '16.8';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -734,7 +738,6 @@ function delBox(){return `<div class="confirm" style="display:block;margin-top:1
   ${ui.delErr?`<div class="info" style="color:var(--warn);margin-bottom:8px">${esc(ui.delErr)}</div>`:''}
   <div class="inline"><button class="btn warnb sm" data-a="del-yes" ${ui.delBusy?'disabled':''}>${ui.delBusy?'Borrando…':'Sí, borrar mi cuenta'}</button><button class="btn ghost sm" data-a="del-no">Cancelar</button></div></div>`}
 function avisos(p,noN){let h='';
-  if(ui.flash){h+=`<div class="banner ok">${esc(ui.flash)}</div>`;ui.flash=null}
   const rq=pendingFor(p);
   if(rq.length)h+=`<div class="list" style="margin-bottom:14px">${rq.map(r=>{const f=person(r.from),s=slotOf(r.date,r.k);return `<div class="card ask" style="display:flex;gap:12px;align-items:flex-start">${f?avatar(f,44):''}<div style="flex:1;min-width:0"><div class="info" style="margin:0 0 4px">Piden reemplazo</div><b>${esc(f?f.name:'Un hermano')}</b> no puede ir el <b>${fmt(r.date)}</b> · ${esc(s.l)}. ¿Puedes ir tú?
     <div class="inline" style="margin-top:10px"><button class="btn sm" data-a="acc" data-v="${esc(r.id)}">Sí, yo voy</button><button class="btn ghost sm" data-a="dec" data-v="${esc(r.id)}">No puedo</button></div></div></div>`}).join('')}</div>`;
