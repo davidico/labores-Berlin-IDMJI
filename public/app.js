@@ -632,15 +632,16 @@ function goFor(n,p){if(n.go)return n.go;const t=(n.text||'').toLowerCase();
   if(/disponibilidad/.test(t))return /cerr(ada|ó|o la)/.test(t)&&p.admin?{tab:'hor',label:'Ver horario'}:{tab:'disp',label:'Marcar mis días'};
   if(/reuni[oó]n/.test(t))return {tab:'mis',label:'Ver reunión'};
   if(/mensaje|→/.test(t))return {tab:'mis',label:'Ver mensaje'};
-  return {tab:'mis',d:n.date,label:'Ver'}}
-function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'&&g.month)ui.month=g.month;
+  const d=n.date||nDate(n);if(d&&/^\d{4}-\d\d-\d\d$/.test(d)&&canSeeAll(p)&&(/ no puede (ir|guardar)| reemplaza a |Nadie pudo reemplazar/.test(n.text||'')||!myItems(p)[d]))return {tab:'hor',month:d.slice(0,7),d,hor:true,label:'Ver en el horario'};
+  return {tab:'mis',d,label:'Ver'}}
+function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'&&g.month)ui.month=g.month;if(g.hor&&g.d){ui.view='cards';ui.hw=mondayOf(g.d);ui.hd=g.d}
   if(g.ed&&g.d)ui.edName=g.ed+'|'+g.d;render();
-  const sel=g.lz?'.lzinv':g.d?`[data-day="${esc(g.d)}"]`:g.tab==='mis'&&/Responder/.test(g.label||'')?'.trask':null;
+  const sel=g.lz?'.lzinv':g.hor&&g.d?`[data-hday="${esc(g.d)}"]`:g.d?`[data-day="${esc(g.d)}"]`:g.tab==='mis'&&/Responder/.test(g.label||'')?'.trask':null;
   setTimeout(()=>{const el=sel&&document.querySelector(sel);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flashc');setTimeout(()=>el.classList.remove('flashc'),2200);const inp=el.querySelector('#ne-in');if(inp)inp.focus({preventScroll:true})}else scrollTo(0,0)},60)}
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '16.9';
+const APPV = '17.0';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -1288,7 +1289,7 @@ function dayCard(d,as,tm){
     else right=`<div style="min-width:0"><button class="pick ${p?'':'empty'}" data-a="edit" data-v="${esc(key)}">${p?esc(p.name):emptyLbl(d,s.k,'Sin asignar')}</button>${warn?`<span class="warn">${esc(warn)}</span>`:''}</div>`;
     rows+=`<div class="row"><span class="lbl"><i class="dot" style="--c:var(${AREAC[s.area]})"></i>${esc(s.l)}</span>${right}</div>`}
   if(!rows)return{h:'',e,c};
-  return{e,c,h:`<div class="card"><div class="dayhead"><span class="t">${DOW[w]} ${pd(d).getDate()}</span><span class="s">${sn} · ${st}${lz?'<span class="tag gold">Leipzig</span>':''}</span></div>
+  return{e,c,h:`<div class="card" data-hday="${d}"><div class="dayhead"><span class="t">${DOW[w]} ${pd(d).getDate()}</span><span class="s">${sn} · ${st}${lz?'<span class="tag gold">Leipzig</span>':''}</span></div>
     <div class="info">${info}</div><div class="rows">${rows}</div></div>`};
 }
 
