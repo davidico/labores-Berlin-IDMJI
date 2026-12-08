@@ -410,11 +410,11 @@ function render(){if(ui.flash&&ui.flashFor!==ui.flash){ui.flashFor=ui.flash;clea
   const gate=!ui.viewAs&&!privOk(realMe());
   if((ui.tab==='per'&&p.kiosk)||(ui.tab==='grab'&&!seeGrab(p)))ui.tab='mis';
   let body;try{body=gate?privGate(p):{mis:DESK()?vDash:vMis,cal:vCal,disp:vDisp,hor:vHor,ens:vEns,per:vPer,aj:vAj,lz:vLz,grab:vGrab}[ui.tab](p)}catch(e){console.error(e);body=`<div class="card" style="margin-top:10px"><b>Algo falló al mostrar esta pantalla.</b><div class="info" style="margin:6px 0 10px">Avísale al administrador. Detalle: ${esc(String(e&&e.message||e))}</div><button class="btn sm" data-a="upd">Recargar</button></div>`}
-  const dash=DESK()&&ui.tab==='mis'&&!gate;
+  const dash=DESK()&&ui.tab==='mis'&&!gate&&!p.kiosk;
   $('app').innerHTML=`<div class="wrap ${(ui.tab==='hor'&&ui.view==='grid')||(ui.tab==='cal'&&ui.mv==='equipo')?'wide':''} ${dash?'dash':''}"><div class="top"><div class="brand">Labores Berlín<small>Pistoriusstraße 114</small></div>
     ${hdr(p)}</div>${ui.viewAs?`<div class="viewas">Viendo como <b>${esc(p.name)}</b><button class="linkbtn" data-a="logout">Volver a mi cuenta</button></div>`:''}
     ${ui.upd?`<div class="banner ok" style="display:flex;align-items:center;justify-content:space-between;gap:10px">Hay una versión nueva (${esc(ui.upd)}).<button class="btn sm" data-a="upd">Actualizar</button></div>`:''}${ui.toast?`<div class="banner warnbn">${esc(ui.toast)}</div>`:''}<div class="banner ${SYNC==='ok'?'':'warnbn'}" ${SYNC==='ok'?'hidden':''}>${{ok:'',loading:'Conectando…',slow:'La conexión está lenta. Lo que ves puede no estar al día.',local:'Sin conexión: los cambios quedan solo en este aparato.',error:'No se pudo guardar. Revisa la conexión a internet.'}[SYNC]}</div><div class="pg">${body}</div></div>
-    <nav class="tabs" ${gate?'hidden':''}><div class="sbrand"><img src="icon-192.png" alt="" width="40" height="40"><div>Labores Berlín <span class="sver">v${APPV}</span><small>Pistoriusstraße 114</small></div></div>${tabs.filter(t=>!menuTabs(p).some(m=>m[0]===t[0])).map(([k,l])=>{const b=k==='mis'?pendingFor(p).length+myMeets(p).filter(m=>!m.rsvp[p.id]).length+introPend(p).length:0;return `<button data-a="tab" data-v="${esc(k)}" ${ui.tab===k?'aria-current="page"':''}>${ICON[k]}${l}${b?`<span class="bdg">${b}</span>`:''}</button>`}).join('')}<button class="sonly" data-a="tab" data-v="aj" ${ui.tab==='aj'?'aria-current="page"':''}>${ICON.aj}Ajustes</button><div class="sfoot"><i></i>Versión ${APPV}</div></nav>${ui.priv?privSheet():''}${ui.flash?`<div class="toast" role="status">${esc(ui.flash)}</div>`:''}${ui.menu?menuSheet(p):''}${ui.edit&&ui.tab==='hor'&&p.admin?pickSheet():''}${ui.mrow&&ui.tab==='hor'?mrowSheet(p):''}${ui.hmenu&&ui.tab==='hor'&&p.admin?hmenuSheet():''}${ui.bell?bellSheet(p):''}${ui.kPin?kioskPinSheet():''}${ui.calPop&&ui.tab==='cal'?calSheet(p):''}${ui.lzPop&&ui.tab==='lz'?lzSheet(p):''}`;
+    <nav class="tabs" ${gate?'hidden':''}><div class="sbrand"><img src="icon-192.png" alt="" width="40" height="40"><div>Labores Berlín <span class="sver">v${APPV}</span><small>Pistoriusstraße 114</small></div></div>${tabs.filter(t=>!menuTabs(p).some(m=>m[0]===t[0])).map(([k,l])=>{const b=k==='mis'?pendingFor(p).length+myMeets(p).filter(m=>!m.rsvp[p.id]).length+introPend(p).length:0;return `<button data-a="tab" data-v="${esc(k)}" ${ui.tab===k?'aria-current="page"':''}>${ICON[k]}${l}${b?`<span class="bdg">${b}</span>`:''}</button>`}).join('')}<button class="sonly" data-a="tab" data-v="aj" ${ui.tab==='aj'?'aria-current="page"':''}>${ICON.aj}Ajustes</button></nav>${ui.priv?privSheet():''}${ui.flash?`<div class="toast" role="status">${esc(ui.flash)}</div>`:''}${ui.menu?menuSheet(p):''}${ui.edit&&ui.tab==='hor'&&p.admin?pickSheet():''}${ui.mrow&&ui.tab==='hor'?mrowSheet(p):''}${ui.hmenu&&ui.tab==='hor'&&p.admin?hmenuSheet():''}${ui.bell?bellSheet(p):''}${ui.kPin?kioskPinSheet():''}${ui.calPop&&ui.tab==='cal'?calSheet(p):''}${ui.lzPop&&ui.tab==='lz'?lzSheet(p):''}${ui.nbHelp?pushHelpSheet():''}`;
 }
 const $=id=>document.getElementById(id);
 // iPhone/iPad: el sistema difumina una franja bajo la barra de estado; se deja más aire arriba para que el título no quede dentro.
@@ -424,7 +424,7 @@ let BADGE=-1;function appBadge(p){if(ui.viewAs||!('setAppBadge' in navigator))re
   try{(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}catch(e){}}
 const chip=(area,label)=>`<span class="chip" style="--c:var(${AREAC[area]})">${esc(label)}</span>`;
 
-const SHORT={pulpito:'Púlpito',puerta:'Puerta',sonido:'Sonido',trad:'Traduc.',ofr:'Ofrend.',mic:'Micróf.'};
+const CALAB={pulpito:'Púlp',puerta:'Pta',sonido:'Son',trad:'Trad',ofr:'Ofr',mic:'Mic'};
 function weeksOf(ym){const w={};for(const d of monthDates(ym))(w[mondayOf(d)]=w[mondayOf(d)]||[]).push(d);return w}
 function myAreas(p){const s=new Set(p.roles.filter(r=>r!=='entrega').map(r=>ROLEAREA[r]));if(p.pastor)s.add('pulpito');return['pulpito','puerta','sonido','trad','ofr','mic'].filter(a=>s.has(a))}
 /* Quiénes asisten a una reunión: lo ven el pastor, el admin y los de púlpito (en la tarjeta del día y al tocar el día en Mi calendario). */
@@ -524,7 +524,7 @@ function itemCard(d,it,tm){const w=pd(d).getDay(),dd=pd(d);const[sn,st]=SVC[w];
   if((w===4||w===0)&&(isTrad||(it.info&&!it.pre&&tradLangs(me()).length))){const tt=tradTeam(d,me());if(tt)info.push(isec('Quién interpreta',tt))}
   if(trN)todo.unshift(`<div class="trbox"><div class="trt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></svg>Hay transmisión internacional</div>${trN.h?`<div class="trd">${trN.h}</div>`:''}</div>`);
   return `<div class="card mine v2" data-day="${esc(d)}"><div class="dbox"><b>${dd.getDate()}</b><span>${MESS[dd.getMonth()]}</span></div><div style="min-width:0">
-    <div class="svc">${DOW[w]} · ${it.slots.length||it.attend||it.info?sn:mtN?'Reunión':'Aviso'} <small>${it.slots.length||it.attend||it.info?st:mtN?esc(mtN.meet.time||''):''}</small></div>
+    <div class="svc">${d===today?'<span class="hoy">Hoy</span>':''}${DOW[w]} · ${it.slots.length||it.attend||it.info?sn:mtN?'Reunión':'Aviso'} <small>${it.slots.length||it.attend||it.info?st:mtN?esc(mtN.meet.time||''):''}</small></div>
     ${it.slots.length||it.trPul?`<div class="chips">${it.trPul?chip('pulpito','Púlpito · transmisión'):''}${it.slots.map(s=>chip(s.area,s.l)).join('')}</div>`:''}</div>
     ${todo.length||info.length?`<div class="cbody">${todo.join('')}${info.length?`<div class="infos">${info.join('')}</div>`:''}</div>`:''}
     ${it.slots.length&&d>=today?`<div class="cbody">${actions(d,it)}</div>`:''}</div>`}
@@ -604,6 +604,10 @@ function late(d,msg){const p=me(),as=schedOf(d)||{},mine=slotsAt(d).filter(s=>as
   const n=notify([...svcPeople(d,z=>areas.has(z.area)||z.area==='pulpito'),...admins()],`${p.name} llega tarde al culto del ${fmt(d)} (${what})${msg?': «'+msg+'»':'.'} ¿Alguien puede ayudar mientras llega?`,{help:true,late:true,from:p.id,date:d});
   ui.flash=`Listo, tu aviso se envió a ${n} ${n===1?'persona':'personas'}. Te avisaremos cuando alguien ayude mientras llegas.`}
 function ago(ts){const m=Math.round((Date.now()-ts)/6e4);if(m<1)return'ahora';if(m<60)return`hace ${m} min`;const h=Math.round(m/60);if(h<24)return`hace ${h} h`;const d=new Date(ts);return`${d.getDate()} ${MESS[d.getMonth()]}`}
+/* Reemplazo abierto: alguien avisó «No puedo ir», el culto no pasó y el puesto sigue vacío. Uno por puesto (el más reciente). */
+const reqOpen=r=>r.status!=='done'&&!svcGone(r.date)&&!!slotOf(r.date,r.k)&&!!schedOf(r.date)&&!person(schedOf(r.date)[r.k]);
+function openReqs(p){const m={};for(const r of state.reqs||[])if(reqOpen(r)&&(!p||canSeeMonth(p,r.date.slice(0,7)))){const k=r.date+'|'+r.k;if(!m[k]||(m[k].ts||0)<(r.ts||0))m[k]=r}
+  return Object.values(m).sort((a,b)=>a.date<b.date?-1:1)}
 function pendingFor(p){return state.reqs.filter(r=>r.status==='open'&&r.date>=today&&r.cands.includes(p.id)&&!r.declined.includes(p.id))}
 const DOWN=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 function nDate(n){if(n.date)return n.date;if(n.go&&n.go.d)return n.go.d;const t=(n.text||'').toLowerCase(),b=new Date(n.ts||Date.now());
@@ -641,7 +645,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '17.1';
+const APPV = '17.2';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -660,7 +664,7 @@ function menuSheet(p){return `<div class="scrim" data-a="sheet-x"></div><div cla
   <div class="pophead">${avatar(p,40)}<div><b>${esc(p.name)}</b><small>${esc(ui.viewAs?(p.email||''):(SESSION&&SESSION.user.email)||'')}</small></div></div>
   ${menuTabs(p).filter(t=>t[0]!=='disp').map(([k])=>`<button role="menuitem" data-a="tab" data-v="${k}">${{ens:'Predicaciones',lz:'Leipzig',hor:'Horario',grab:'Grabaciones'}[k]}</button>`).join('')}
   ${p.roles&&p.roles.length?`<button role="menuitem" data-a="tab" data-v="disp">Mis días para servir</button>`:''}
-  <button role="menuitem" data-a="tab" data-v="aj">Ajustes</button>
+  ${menuTabs(p).filter(t=>t[0]!=='disp').length||(p.roles&&p.roles.length)?'<hr class="msep">':''}<button role="menuitem" data-a="tab" data-v="aj">Ajustes</button>
   <button role="menuitem" data-a="priv-open">Aviso de privacidad</button>
   ${ui.viewAs?'<button role="menuitem" data-a="logout">Volver a mi cuenta</button>':'<button role="menuitem" data-a="logout">Salir</button>'}</div>`}
 function bellSheet(p){const ns=state.notifs.filter(n=>n.to.includes(p.id)&&nRecent(n)).slice(0,60),hl=ui.bellNew||[];
@@ -721,7 +725,7 @@ function tActs(t,mov){const id=t.id,pin=isPinned(t),i=mov.indexOf(t),n=mov.lengt
 function nameEd(kind,id,val,ph,bold){const k=kind+'|'+id;
   if(ui.edName===k)return `<div class="inline" style="gap:6px;margin:4px 0;flex-wrap:nowrap"><input id="ne-in" type="text" value="${esc(val)}" placeholder="${esc(ph||'Escribe el nombre')}" style="flex:1;min-width:0" data-k="${esc(k)}"><button class="btn sm" data-a="ne-save" data-v="${esc(k)}">Guardar</button><button class="x" data-a="ne-x" aria-label="Cancelar">✕</button></div>`;
   return `<div class="nrow">${bold?`<b>${esc(val||ph)}</b>`:`<small>${esc(val||ph)}</small>`}<button class="pen" data-a="ne-edit" data-v="${esc(k)}" aria-label="Editar nombre">${PENCIL}</button></div>`}
-document.addEventListener('keydown',e=>{if(e.target.id==='kp-in'&&e.key==='Enter'){e.preventDefault();kioskTry();return}if(e.target.id==='gr-in'){if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=gr-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=gr-x]');b&&b.click()}return}if(e.target.id!=='ne-in')return;if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=ne-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=ne-x]');b&&b.click()}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role=button][data-a]')){e.preventDefault();e.target.click();return}if(e.target.id==='kp-in'&&e.key==='Enter'){e.preventDefault();kioskTry();return}if(e.target.id==='gr-in'){if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=gr-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=gr-x]');b&&b.click()}return}if(e.target.id!=='ne-in')return;if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=ne-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=ne-x]');b&&b.click()}});
 /* ---- Privacidad ---- */
 const privOk=p=>!!(p&&p.privacy&&p.privacy.v===window.PRIV_V);
 function privSheet(){const L=ui.privLang||'es';
@@ -754,7 +758,7 @@ const teamLbl=m=>m.areas.includes('all')?'Todos los equipos':m.areas.map(a=>AREA
 const myMeets=p=>state.meets.filter(m=>m.date>=today&&invitees(m).includes(p.id)).sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1);
 function meetHead(m){const f=person(m.from),d=pd(m.date);return `<div class="msgfrom">${esc(m.title)}</div>
   <div class="info" style="margin-top:2px">${DOW[d.getDay()]} ${d.getDate()} ${MES[d.getMonth()]}${m.time?' · '+esc(m.time):''} · ${esc(teamLbl(m))}</div>
-  <div class="info">Convoca: <b>${esc(f?f.name:'')}</b></div>
+  ${f?`<div class="info">Convoca: <b>${esc(f.name)}</b></div>`:''}
   ${m.place?`<div class="pre" style="margin-top:6px">${linkify(m.place)}</div>`:''}${m.notes?`<div class="pre info" style="margin-top:4px">${linkify(m.notes)}</div>`:''}`}
 function misMeets(p){const ms=myMeets(p);if(!ms.length)return'';
   const show=ms.filter(m=>m.rsvp[p.id]!=='yes'||ui.rsvpEd===m.id);if(!show.length)return'';
@@ -808,14 +812,16 @@ async function pushTest(){ui.testBusy=true;ui.testMsg='';render();
     ui.testMsg=r.error||n===null?'No se pudo enviar la prueba. Revisa la conexión e intenta de nuevo.':n>0?`<b>Enviado a ${n} ${n===1?'aparato':'aparatos'} tuyos.</b> Debe llegarte en unos segundos. Si no llega: ${isIOS()?'revisa en <b>Ajustes</b> <i>(Einstellungen)</i> del iPhone → <b>Notificaciones</b> <i>(Mitteilungen)</i> → <b>Labores</b> que estén permitidas, y que no tengas activo un modo de <b>Concentración</b> <i>(Fokus)</i> o No molestar.':'revisa que el celular no esté en No molestar y que las notificaciones de la app estén permitidas.'}`:'El servidor no tiene ningún aparato tuyo registrado. Toca «Reactivar» e inténtalo de nuevo.'}
   catch(e){ui.testMsg='No se pudo enviar la prueba. Revisa la conexión e intenta de nuevo.'}
   ui.testBusy=false;render()}
+function pushHelpSheet(){return `<div class="scrim" data-a="nb-x"></div><div class="sheet" role="dialog" aria-label="Cómo activar las notificaciones"><div class="dayhead"><b style="font-size:18px">Cómo activar las notificaciones</b><button class="x" data-a="nb-x" aria-label="Cerrar">✕</button></div><div class="mrbody"><div class="info">Están bloqueadas para esta app en este aparato. Para activarlas:</div><ol class="steps" style="margin:8px 0 0">${isIOS()?'<li>Abre <b>Ajustes</b> <i>(Einstellungen)</i> del iPhone → <b>Notificaciones</b> <i>(Mitteilungen)</i> → <b>Labores</b> → activa <b>Permitir notificaciones</b> <i>(Mitteilungen erlauben)</i>.</li>':'<li>Si la abriste en Chrome: toca el ícono a la izquierda de la dirección (🔒 o ⚙) → <b>Permisos</b> <i>(Berechtigungen)</i> → <b>Notificaciones</b> <i>(Benachrichtigungen)</i> → <b>Permitir</b> <i>(Zulassen)</i>.</li><li>Si la tienes instalada: mantén presionado el ícono de Labores → <b>Información de la app</b> <i>(App-Info)</i> → <b>Notificaciones</b> <i>(Benachrichtigungen)</i> → actívalas.</li>'}<li>Vuelve a abrir la app.</li></ol></div></div>`}
 function pushCard(){if(!pushOk()||ui.subOk)return'';
   if(isIOS()&&!isStandalone())return'';
   if(Notification.permission==='granted'&&!ui.subFail)return'';
   if(Notification.permission==='granted')return `<div class="card nag" style="display:block"><b>Los avisos no están llegando a este aparato</b><div class="sub2">Toca el botón para volver a activarlos.</div><button class="btn sm" data-a="push-on" style="margin-top:10px">Reactivar notificaciones</button></div>`;
+  if(Notification.permission==='denied')return `<button class="card nbrow" data-a="nb-open"><span class="mt">Notificaciones bloqueadas</span><span class="mv">Cómo activarlas</span>${ARROW}</button>`;
   return `<div class="card" style="margin-bottom:14px"><b>Activa las notificaciones</b>
    <div class="info" style="margin-top:4px">Te avisamos cuando te pidan un reemplazo, cuando haya un mensaje de púlpito o una reunión, y la noche antes de cada labor.</div>
    ${ui.subMsg?`<div class="info" style="color:var(--warn);margin-top:6px">${esc(ui.subMsg)}</div>`:''}
-   ${Notification.permission==='denied'?`<div class="note" style="margin-top:8px"><b>Las notificaciones están bloqueadas para esta app.</b> Para activarlas:<ol class="steps" style="margin:6px 0 0">${isIOS()?'<li>Abre <b>Ajustes</b> <i>(Einstellungen)</i> del iPhone → <b>Notificaciones</b> <i>(Mitteilungen)</i> → <b>Labores</b> → activa <b>Permitir notificaciones</b> <i>(Mitteilungen erlauben)</i>.</li>':'<li>Si la abriste en Chrome: toca el ícono a la izquierda de la dirección (🔒 o ⚙) → <b>Permisos</b> <i>(Berechtigungen)</i> → <b>Notificaciones</b> <i>(Benachrichtigungen)</i> → <b>Permitir</b> <i>(Zulassen)</i>.</li><li>Si la tienes instalada: mantén presionado el ícono de Labores → <b>Información de la app</b> <i>(App-Info)</i> → <b>Notificaciones</b> <i>(Benachrichtigungen)</i> → actívalas.</li>'}<li>Vuelve a abrir la app.</li></ol></div>`:'<button class="btn sm" data-a="push-on" style="margin-top:8px">Activar notificaciones</button>'}</div>`}
+   ${'<button class="btn sm" data-a="push-on" style="margin-top:8px">Activar notificaciones</button>'}</div>`}
 function installHint(){const sa=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;let hidden=ui.hideInstall;try{hidden=hidden||localStorage.getItem('lb-noinstall')==='1'}catch(e){}
   if(sa||hidden)return'';const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
   return `<div class="card" style="margin-bottom:14px"><div class="dayhead"><b>Instala la app en tu celular</b><button class="x" data-a="install-x" aria-label="Cerrar">✕</button></div>
@@ -1003,7 +1009,10 @@ function trAsk(p){if(!(p.pastor||p.admin))return'';const w=pd(today).getDay();co
   const yes=state.trans.some(t=>t.date===d),no=(state.transNo||[]).includes(d);if((yes||no)&&!ui.trQ)return'';
   return `<div class="card trask"><b>¿Hay transmisión internacional el ${fmt(d)}?</b>${yes||no?`<div class="info" style="margin-top:4px">Ya respondiste: <b>${yes?'sí hay':'no hay'}</b>. Puedes cambiarlo.</div>`:'<div class="info" style="margin-top:4px">Si la hay, ese día no se da introducción y el tema pasa al siguiente culto.</div>'}
     <div class="inline" style="margin-top:10px"><button class="btn sm" data-a="tr-ans" data-v="${esc(d)}|si">Sí, hay transmisión</button><button class="btn ghost sm" data-a="tr-ans" data-v="${esc(d)}|no">No hay</button></div></div>`}
-function vMis(p){const nag=introNag(p),top=trAsk(p)+lzInvite(p)+misAv(p)+avisos(p)+misMeets(p)+misMsgs(p);return `<h2>Hola, ${esc(p.name.split(' ')[0])}</h2>`+nag+installHint()+pushCard()+top+(top||nag?'<h3>Tus labores</h3>':'')+misList(p)+(seeGrab(p)?`<button class="linkbtn grlink" data-a="tab" data-v="grab">${ICON.grab}Grabaciones de los cultos</button>`:'')}
+/* Línea compacta con la próxima labor (o la de hoy); al tocarla baja a esa tarjeta. */
+function nextLine(p){if(p.kiosk)return'';const it=myItems(p),d=Object.keys(it).sort().find(x=>!svcGone(x)&&(it[x].slots.length||it[x].trPul||it[x].preach));if(!d)return'';const w=pd(d).getDay();
+  return `<button class="nextl" data-a="next-go" data-v="${esc(d)}"><span><b>${d===today?'Hoy colaboras en:':'Próxima labor:'}</b> ${d===today?'':fmt(d)+' · '}${esc(itWhat(it[d]).replace(/, /g,' + '))}<small>${SVC[w][0]} · ${SVC[w][1]}</small></span>${ARROW}</button>`}
+function vMis(p){if(p.kiosk)return vKiosk(p);const nag=introNag(p),top=trAsk(p)+lzInvite(p)+misAv(p)+avisos(p)+misMeets(p)+misMsgs(p),at=attnRows(p,false);return `<h2>Hola, ${esc(p.name.split(' ')[0])}</h2>`+nextLine(p)+(at?`<div class="card atnl atcard">${at}</div>`:'')+nag+installHint()+pushCard()+top+(top||nag?'<h3>Tus labores</h3>':'')+misList(p)+(seeGrab(p)?`<button class="linkbtn grlink" data-a="tab" data-v="grab">${ICON.grab}Grabaciones de los cultos</button>`:'')}
 /* ---- vista de escritorio (PC): panel de inicio ---- */
 const DESK=()=>!!(window.matchMedia&&matchMedia('(min-width:1024px)').matches);
 if(window.matchMedia){const mq=matchMedia('(min-width:1024px)');const f=()=>{try{if(quiet())render()}catch(e){}};mq.addEventListener?mq.addEventListener('change',f):mq.addListener(f)}
@@ -1017,7 +1026,7 @@ function dkAgenda(p){const off=ui.dkWeek||0;const mon=pd(mondayOf(today));mon.se
   const strip=days.map(d=>{const x=pd(d),it=items[d],mine=it&&it.slots.length,ev=it&&!mine&&(it.notes.length||it.attend);
     return `<button class="dkday ${d===today?'today':''} ${svcGone(d)?'past':''}" data-a="dk-day" data-v="${esc(d)}" aria-pressed="${d===sel}"><span>${DOWS[x.getDay()]}</span><b>${x.getDate()}</b><i class="${svcGone(d)?'':mine?'on':ev?'ev':''}"></i></button>`}).join('');
   const it=items[sel];const w=pd(sel).getDay(),[sn,st]=SVC[w];
-  let det=`<div class="dkdet-h"><b>${DOWL(sel)}</b><span>${esc(sn)} · ${st}${transOn(sel)?' · Transmisión':''}${leipOn(sel)?' · Visita a Leipzig':''}</span></div>`;
+  let det=`<div class="dkdet-h"><b>${sel===today?'<span class="hoy">Hoy</span>':''}${DOWL(sel)}</b><span>${esc(sn)} · ${st}${transOn(sel)?' · Transmisión':''}${leipOn(sel)?' · Visita a Leipzig':''}</span></div>`;
   if(svcGone(sel))det+=`<div class="info" style="margin:6px 0 0">Este culto ya pasó.</div>`;
   else if(it&&(it.slots.length||it.notes.length||it.attend))det+=`<div class="dkmine">${itemCard(sel,it,tm)}</div>`;
   else det+=`<div class="info" style="margin:6px 0 0">No tienes labores este día.</div>`;
@@ -1025,45 +1034,52 @@ function dkAgenda(p){const off=ui.dkWeek||0;const mon=pd(mondayOf(today));mon.se
   if(as&&canSeeMonth(p,sel.slice(0,7))){const rows=slotsAt(sel).filter(s=>as[s.k]).map(s=>{const x=person(as[s.k]);return `<div class="dkrow"><span class="lbl"><i class="dot" style="--c:var(${AREAC[s.area]})"></i>${esc(s.l)}</span><b ${as[s.k]===p.id?'class="me"':''}>${esc(x?x.name:'—')}</b></div>`}).join('');
     if(rows)det+=`<div class="dkteam"><div class="dksub">Quién sirve ese día</div><div class="dkrows">${rows}</div></div>`}
   const first=pd(days[0]),last=pd(days[6]);
-  return `<section class="card dkcard"><div class="dkhead"><div><h4>Agenda de la semana</h4><small>${first.getDate()} de ${MES[first.getMonth()]} — ${last.getDate()} de ${MES[last.getMonth()]}</small></div>
+  return `<section class="card dkcard"><div class="dkhead"><div><h2>Agenda de la semana</h2><small>${first.getDate()} de ${MES[first.getMonth()]} — ${last.getDate()} de ${MES[last.getMonth()]}</small></div>
     <div class="mnav"><button class="ib" data-a="dk-week" data-v="-1" aria-label="Semana anterior">‹</button>${off?`<button class="btn ghost sm" data-a="dk-week" data-v="0">Hoy</button>`:''}<button class="ib" data-a="dk-week" data-v="1" aria-label="Semana siguiente">›</button></div></div>
     <div class="dkstrip">${strip}</div><div class="dkdet">${det}</div>
     <div class="dklegend"><span><i class="on"></i>Tienes labor</span><span><i class="ev"></i>Aviso o evento</span><button class="linkbtn" data-a="tab" data-v="cal">Calendario completo</button></div></section>`}
 function dkAvAdmin(p){if(!p.admin)return'';const ks=Object.keys(state.avReqs||{}).filter(k=>k>=today.slice(0,7)).sort();const ym=ks.find(k=>today<=avOf(k).deadline)||ks[ks.length-1];if(!ym)return'';
   const av=avOf(ym),all=servers(),done=all.filter(i=>av.done&&av.done[i]),pend=all.filter(i=>!(av.done&&av.done[i])),mes=MES[+ym.slice(5,7)-1];
-  return `<section class="card dkcard ${pend.length&&today<=av.deadline?'dkwarn':''}"><h4>Disponibilidad de ${mes}</h4>
+  return `<section class="card dkcard ${pend.length&&today<=av.deadline?'dkwarn':''}"><h2>Disponibilidad de ${mes}</h2>
     <div class="dkbig"><b>${done.length} de ${all.length}</b> ya la enviaron</div><div class="info">${today<=av.deadline?'Responden hasta el '+fmt(av.deadline):'El plazo terminó el '+fmt(av.deadline)}</div>
     ${pend.length?`<div class="note"><b>Faltan:</b> ${pend.map(i=>esc((person(i)||{}).name||'')).join(', ')}</div>`:''}
     <div class="inline" style="margin-top:10px">${pend.length&&today<=av.deadline?`<button class="btn sm" data-a="av-remind" data-v="${esc(ym)}">Recordar a los que faltan</button>`:''}<button class="btn ghost sm" data-a="dk-hor" data-v="${esc(ym)}">Ver horario</button></div></section>`}
 function dkTeach(p){const n=dkNextTeach();if(!n)return'';const as=schedOf(n.d)||{},pr=davidDay(n.d)?person(as.predica):state.people.find(x=>x.pastor&&x.roles.includes('pulpito')),ip=person(as.pul);
   const langs=p.admin||p.pastor?['de','en']:tradLangs(p);
-  return `<section class="card dkcard dkteach"><div class="dkeye">Próxima enseñanza · ${fmt(n.d)}</div><h4 class="dkt">${esc(n.t.title)}</h4>
+  return `<section class="card dkcard dkteach"><div class="dkeye">Próxima enseñanza · ${fmt(n.d)}</div><h2 class="dkt">${esc(n.t.title)}</h2>
     <div class="dkrows"><div class="dkrow"><span class="lbl">Predica</span><b>${pr?esc(pr.name):'—'}</b></div><div class="dkrow"><span class="lbl">Introducción</span><b>${ip?esc(ip.name):'sin asignar'}</b></div></div>
     <div class="info" style="margin-top:8px"><b>Tema de la introducción:</b> ${esc(INTROT[introTema(n.d)])}${introView(n.d)}</div>${pdfLink('t',n.t,langs)}
     ${tabsFor(p).some(t=>t[0]==='ens')?`<button class="linkbtn" data-a="tab" data-v="ens" style="margin-top:6px">Ver todas las enseñanzas</button>`:''}</section>`}
 function dkNotifs(p){const ns=state.notifs.filter(n=>n.to.includes(p.id)&&nLive(n)&&nRecent(n)).slice(0,4);
   const un=ns.filter(n=>!n.read.includes(p.id)).length,open=ui.dkN===undefined?(()=>{try{return localStorage.getItem('lb-dkn')==='1'}catch(e){return false}})():ui.dkN;
-  return `<section class="card dkcard${open?'':' dkshut'}"><div class="dkhead"><button class="dkntog" data-a="dkn" aria-expanded="${open}"><h4>Avisos</h4>${un?`<span class="dknb">${un} sin leer</span>`:''}<svg class="dknchev${open?' open':''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+  return `<section class="card dkcard${open?'':' dkshut'}"><div class="dkhead"><h2 class="dkh"><button class="dkntog" data-a="dkn" aria-expanded="${open}"><span>Avisos</span>${un?`<span class="dknb">${un} sin leer</span>`:''}<svg class="dknchev${open?' open':''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></h2></div>
     ${!open?'':ns.length?`<div class="dknot">${ns.map(n=>nItem(n,p,!n.read.includes(p.id))).join('')}</div>${ns.some(n=>!n.read.includes(p.id))?'<button class="btn ghost sm" data-a="readall" style="margin-top:8px">Marcar como leídos</button>':''}`:'<div class="info">Sin avisos.</div>'}</section>`}
 function dkQuick(p){const L={grab:'Grabaciones de los cultos',lz:'Visitas a Leipzig',cal:'Ver calendario',disp:'Mis días para servir',hor:'Horario del mes',ens:'Predicaciones',per:'Personas'};
   const it=tabsFor(p).filter(t=>t[0]!=='mis').map(([k])=>`<button class="dkq" data-a="tab" data-v="${esc(k)}">${ICON[k]}<span>${L[k]}</span>${ARROW}</button>`).join('');
-  return `<section class="card dkcard"><h4>Accesos rápidos</h4><div class="dkql">${it}<button class="dkq" data-a="tab" data-v="aj">${ICON.aj}<span>Ajustes y mi calendario</span>${ARROW}</button></div></section>`}
-function vDash(p){const items=myItems(p);for(const d in items)if(svcGone(d))delete items[d];
-  const fut=Object.keys(items).sort().filter(d=>items[d].slots.length);
-  const un=unreadFor(p),ask=introPend(p).length+pendingFor(p).length+myMeets(p).filter(m=>!m.rsvp[p.id]).length+Object.keys(state.avReqs||{}).filter(ym=>{const av=avOf(ym);return ym>=today.slice(0,7)&&today<=av.deadline&&!(av.done&&av.done[p.id])&&p.roles&&p.roles.length}).length;
+  return `<section class="card dkcard"><h2>Accesos rápidos</h2><div class="dkql">${it}<button class="dkq" data-a="tab" data-v="aj">${ICON.aj}<span>Ajustes y mi calendario</span>${ARROW}</button></div></section>`}
+/* «Necesita tu atención»: una fila por cosa abierta, con nombre. all=false (celular): solo reemplazos abiertos. */
+function attnRows(p,all){const row=(a,v,t,sub,cta)=>`<button class="atn" data-a="${a}" data-v="${esc(v)}"><span class="atx">${t}${sub?`<small>${sub}</small>`:''}</span><span class="ncta">${cta} ›</span></button>`,fn=id=>{const f=person(id);return esc(f?f.name.split(' ')[0]:'Alguien')};let h='';
+  if(canSeeAll(p))for(const r of openReqs(p)){const s=slotOf(r.date,r.k),n=(r.cands||[]).filter(c=>!(r.declined||[]).includes(c)).length;
+    h+=row('hor-day',r.date,`<b>${fn(r.from)}</b> no puede el ${fmt(r.date)} · ${esc(s.l)}`,r.status==='open'&&n?`Se pregunta a ${n} ${n===1?'persona':'personas'}`:'Nadie disponible: asigna a alguien','Ver en el horario')}
+  if(!all)return h;
+  for(const r of pendingFor(p))h+=row('dk-go','dk-ask',`<b>${fn(r.from)}</b> pide reemplazo el ${fmt(r.date)} · ${esc((slotOf(r.date,r.k)||{}).l||'')}`,'','Responder');
+  for(const m of myMeets(p).filter(m=>!m.rsvp[p.id]))h+=row('dk-go','dk-ask',`<b>${esc(m.title)}</b> · ${fmt(m.date)}${m.time?' · '+esc(m.time):''}`,'Reunión: ¿asistes?','Responder');
+  for(const x of introPend(p).slice(0,1))h+=row('next-go',x.d,'Falta la cita o el testimonio de tu introducción de hoy','','Poner');
+  for(const ym of avPending(p))if(p.roles&&p.roles.length&&!(avOf(ym).done&&avOf(ym).done[p.id]))h+=row('tab','disp',`Envía tu disponibilidad de ${MES[+ym.slice(5,7)-1]}`,`Hasta el ${fmt(avOf(ym).deadline)}`,'Marcar mis días');
+  return h}
+function vDash(p){if(p.kiosk)return vKiosk(p);
   const h=new Date().getHours(),hi=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';const td=pd(today);
   const areas=myAreas(p);
   const top=introNag(p)+trAsk(p)+lzInvite(p)+misAv(p)+avisos(p,true)+misMeets(p)+misMsgs(p);
-  const stat=(n,t,s,a,v)=>`<button class="card dkstat" data-a="${a}" data-v="${esc(v||'')}"><div class="dkst-n">${n}</div><div><b>${t}</b><small>${s}</small></div>${ARROW}</button>`;
+  const rows=attnRows(p,true);
   return `<div class="dkgrid"><div class="dkmain">
-    <section class="card dkhero"><div><div class="dkeye">Mi espacio · Labores Berlín</div><h1>${hi}, ${esc(p.name.split(' ')[0])}</h1>
-      <p>Tus labores, avisos y fechas de servicio en un mismo lugar.</p>
-      <div class="chips">${p.admin?'<span class="chip" style="--c:var(--navy)">Administración</span>':''}${p.pastor?'<span class="chip" style="--c:var(--gold)">Pastor</span>':''}${areas.map(a=>chip(a,AREAN[a])).join('')}</div></div>
+    <section class="card dkhero"><div><h1>${hi}, ${esc(p.name.split(' ')[0])}</h1>
+      <div class="chips">${p.admin?'<span class="chip" style="--c:var(--navy)">Administración</span>':''}${p.pastor?'<span class="chip" style="--c:var(--gold-ink)">Pastor</span>':''}${areas.map(a=>chip(a,AREAN[a])).join('')}</div>${nextLine(p)}</div>
       <div class="dkdate">${CALI}<span>${DOW[td.getDay()]}, ${td.getDate()} de ${MES[td.getMonth()]}<br>de ${td.getFullYear()}</span></div></section>
-    <div class="dkstats">${stat(fut.length,'Próximas labores',fut.length?'La próxima: '+fmt(fut[0]):'Aún no tienes asignadas','dk-go','dk-lab')}${stat(un,'Avisos sin leer',un?'Toca para leerlos':'Estás al día','bell')}${stat(ask,'Por responder',ask?'Reemplazos, reuniones o disponibilidad':'Nada pendiente','dk-go','dk-ask')}</div>
+    ${rows?`<section class="card dkcard dkattn"><h2>Necesita tu atención</h2><div class="atnl">${rows}</div></section>`:''}
     ${dkAgenda(p)}
-    ${top?`<section id="dk-ask" class="dkblock"><h4 class="dksec">Necesita tu atención</h4>${top}</section>`:''}
-    <section id="dk-lab" class="dkblock"><h4 class="dksec">Mis próximas labores</h4>${misList(p)}</section>
+    ${top?`<section id="dk-ask" class="dkblock"><h2 class="dksec">Avisos y pedidos</h2>${top}</section>`:''}
+    <section id="dk-lab" class="dkblock"><h2 class="dksec">Mis próximas labores</h2>${misList(p)}</section>
   </div><aside class="dkside">${dkNotifs(p)}${dkTeach(p)}${dkAvAdmin(p)}${dkQuick(p)}</aside></div>`}
 /* ---- mensajes por equipo ---- */
 function teamIds(area){return state.people.filter(x=>!x.kiosk).filter(x=>area==='all'||x.roles.some(r=>ROLEAREA[r]===area)||(area==='pulpito'&&x.pastor)).map(x=>x.id)}
@@ -1096,6 +1112,8 @@ function vCal(p){
   const h=`<h2>Mi calendario</h2>${calBanner(p)}${tabs.length>1?`<div class="filters" style="padding:4px 0 6px">${tabs.map(([k,l])=>`<button class="f" data-a="mv" data-v="${esc(k)}" aria-pressed="${ui.mv===k}">${l}</button>`).join('')}</div>`:''}`;
   return h+(ui.mv==='equipo'?misTeam:misCal)(p);
 }
+/* Qué hace la persona ese día, en texto (lista del calendario, «Próxima labor», etiquetas para lectores de pantalla). */
+function itWhat(it){const mt=it.notes.find(n=>n&&n.meet);return it.slots.length?it.slots.map(s=>s.l).join(', ').replace('Púlpito · inicia, Púlpito · finaliza','Púlpito · inicia y finaliza'):it.trPul?'Púlpito · transmisión':it.preach?'Predicación':it.attend?'Alabanza (vas tú)':it.pre&&!it.slots.length?'Preámbulo sugerido':it.info&&!it.pre?'Ficha e introducción':it.lz?(it.lz==='trav'?'Viajas a Leipzig':'Vas a Leipzig'):mt?mt.meet.title:it.notes.map(n=>n.l||'Aviso').join(', ')}
 function misCal(p){
   const items=myItems(p),tm=teachMap(),dates=monthDates(ui.cm);
   if(!ui.sel||ui.sel.slice(0,7)!==ui.cm)ui.sel=dates.find(d=>d>=today&&items[d]&&items[d].slots.length)||dates.find(d=>items[d])||null;
@@ -1106,12 +1124,13 @@ function misCal(p){
     let l=`<div class="calhead">${monthNav()}${tog}</div>`;
     if(!ds_.length)return l+`<div class="card info">${dates.some(d=>items[d])?'Ya pasaron todas tus labores de este mes.':'No tienes labores este mes.'}</div>`;
     l+='<div class="card llist2">'+ds_.map(d=>{const it=items[d],w=pd(d).getDay(),[sn,st]=SVC[w];
-      const mt=it.notes.find(n=>n&&n.meet);const what=it.slots.length?it.slots.map(s=>s.l).join(', ').replace('Púlpito · inicia, Púlpito · finaliza','Púlpito · inicia y finaliza'):it.trPul?'Púlpito · transmisión':it.preach?'Predicación':it.attend?'Alabanza (vas tú)':it.pre&&!it.slots.length?'Preámbulo sugerido':it.info&&!it.pre?'Ficha e introducción':it.lz?(it.lz==='trav'?'Viajas a Leipzig':'Vas a Leipzig'):mt?mt.meet.title:it.notes.map(n=>n.l||'Aviso').join(', ');
+      const mt=it.notes.find(n=>n&&n.meet);const what=itWhat(it);
       return `<div class="lr${svcGone(d)?' past':''}${d===today?' today':''}"><span class="ld"><b>${pd(d).getDate()}</b><small>${DOWS[w]}</small></span><span class="lh">${it.slots.length||it.attend||it.info?st:mt?esc(mt.meet.time||''):''}</span><span class="lw"><b>${it.slots.length||it.attend||it.info?sn:it.lz?'Visita a Leipzig':mt?'Reunión':'Aviso'}</b><span>${esc(what)}${it.lz&&(it.slots.length||it.attend||it.info)?' · '+(it.lz==='trav'?'Viajas a Leipzig':'Vas a Leipzig'):''}${mt&&(it.slots.length||it.attend)?' · Reunión '+esc(mt.meet.time||''):''}</span></span></div>`}).join('')+'</div>';
     return l}
-  let h=`<div class="calhead">${monthNav()}${tog}</div><div class="cal">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<span class="h">${x}</span>`).join('')}${'<span></span>'.repeat(lead)}`;
+  let h=`<div class="calhead">${monthNav()}${tog}</div><div class="cal mcal">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<span class="h">${x}</span>`).join('')}${'<span></span>'.repeat(lead)}`;
   for(const d of dates){const it=items[d];const areas=it?[...new Set(it.slots.map(s=>s.area))]:[];
-    h+=`<button class="cd ${areas.length?'':'free'} ${d===today?'today':''}" data-a="selday" data-v="${esc(d)}" aria-pressed="${ui.calPop===d}"><b>${pd(d).getDate()}${it&&it.notes.length?'<i class="nt"></i>':''}</b>${areas.slice(0,2).map(a=>`<span class="lab" style="--c:var(${AREAC[a]})">${SHORT[a]}</span>`).join('')+(it&&it.attend?`<span class="lab" style="--c:var(--gold)">${it.trPul?'Transm.':it.preach?'Predica':'Alabanza'}</span>`:'')+(it&&it.lz?'<span class="lab" style="--c:var(--gold)">Viaje</span>':'')}${areas.length>2?`<span class="more">+${areas.length-2}</span>`:''}</button>`}
+    const dd=pd(d),al=`${DOW[dd.getDay()]} ${dd.getDate()} de ${MES[dd.getMonth()]}${d===today?' (hoy)':''}: ${it?itWhat(it):'sin labor'}`;
+    h+=`<button class="cd ${areas.length||(it&&(it.attend||it.lz))?'':'free'} ${d===today?'today':''} ${svcGone(d)?'past':''}" data-a="selday" data-v="${esc(d)}" aria-pressed="${ui.calPop===d}" aria-label="${esc(al)}"><b>${dd.getDate()}${it&&it.notes.length?'<i class="nt"></i>':''}</b>${areas.slice(0,2).map(a=>`<span class="lab" style="--c:var(${AREAC[a]})" title="${AREAN[a]}">${CALAB[a]}</span>`).join('')+(it&&it.attend?`<span class="lab" style="--c:var(--gold-ink)">${it.trPul?'Trns':it.preach?'Pred':'Alab'}</span>`:'')+(it&&it.lz?'<span class="lab" style="--c:var(--gold-ink)">Leip</span>':'')}${areas.length>2?`<span class="more">+${areas.length-2}</span>`:''}</button>`}
   h+='</div>';
   const n=dates.filter(d=>items[d]&&items[d].slots.length).length;
   h+=`<div class="info" style="margin:10px 0">${n?`${n} ${n===1?'día':'días'} con labor este mes. Toca un día para ver en qué colaboras.`:'No tienes labores este mes.'}</div>`;
@@ -1151,10 +1170,12 @@ function needDays(p){const out=new Set();
   return out}
 function vDisp(p){
   const need=needDays(p),order=[1,2,3,4,5,6,0].filter(w=>need.has(w)),cur=today.slice(0,7);
-  if(!ui.dm||ui.dm<cur){const pend=avPending(p).filter(ym=>!(avOf(ym).done&&avOf(ym).done[p.id]));ui.dm=pend[0]||cur}
+  const lk=ym=>isPub(ym)||Object.keys(state.schedules[ym]||{}).length>0;
+  if(!ui.dm||ui.dm<cur){let ym=avPending(p).filter(y=>!(avOf(y).done&&avOf(y).done[p.id])&&!lk(y))[0];
+    if(!ym){ym=cur;for(let i=0;i<3&&lk(ym);i++){const[y,m]=ym.split('-').map(Number);ym=m===12?`${y+1}-01`:`${y}-${pad(m+1)}`}if(lk(ym))ym=cur}ui.dm=ym}
   const ym=ui.dm,mes=MES[+ym.slice(5,7)-1],Mes=mes[0].toUpperCase()+mes.slice(1),y=ym.slice(0,4);
   const dates=monthDates(ym),lead=(pd(dates[0]).getDay()+6)%7,na=d=>!need.has(pd(d).getDay()),wk=d=>!na(d)&&!p.days.includes(pd(d).getDay()),nw=dates.filter(wk).length,n=dates.filter(d=>!na(d)&&(wk(d)||p.blocked.includes(d))).length;
-  const lock=isPub(ym)||Object.keys(state.schedules[ym]||{}).length>0;
+  const lock=lk(ym);
   const av=avOf(ym),open=!lock&&av&&today<=av.deadline&&p.roles&&p.roles.length,done=av&&av.done&&av.done[p.id];
   const req=open?(done?`<div class="avok">✓ Enviaste tu disponibilidad de ${mes}. Si cambias algo, se guarda solo.</div>`
     :`<div class="card ask" style="margin:0 0 12px"><b>Te piden tu disponibilidad de ${mes}</b><div class="info" style="margin-top:4px">Toca abajo los días que <b>no puedes</b> y después «Enviar». Antes del <b>${fmt(av.deadline)}</b>.${p.pastor?'':` <b>Si no la envías, en ${mes} no se te asigna ninguna labor.</b>`}</div></div>`):'';
@@ -1223,7 +1244,7 @@ function vHor(p){const RO=!p.admin;
     body+='</div>'}
   if(!body)body=`<div class="card empty-state" style="margin-top:12px">Ya pasaron todos los cultos de ${MES[m-1]}.</div>`;
   if(ui.view==='grid')body=gridView(weeks,sched,RO?{ro:true,me:p.id}:{});
-  const sum=empties||conf?`<div class="confirm" style="background:var(--warn-soft)">${empties?`${empties} ${empties===1?'puesto vacío':'puestos vacíos'}`:''}${empties&&conf?' · ':''}${conf?`${conf} con conflicto`:''}. Toca un nombre para cambiarlo.</div>`:`<div class="info" style="margin-top:10px">Todo cubierto y sin conflictos. Toca un nombre para cambiarlo.</div>`;
+  const sum=empties||conf?`<div class="gapbar"><span><b>${empties+conf} ${empties+conf===1?'puesto por revisar':'puestos por revisar'}</b> · ${empties?`${empties} ${empties===1?'vacío':'vacíos'}`:''}${empties&&conf?', ':''}${conf?`${conf} con conflicto`:''}. Toca un nombre para cambiarlo.</span><button class="linkbtn" data-a="gap-next">Siguiente</button></div>`:`<div class="info" style="margin-top:10px">Todo cubierto y sin conflictos. Toca un nombre para cambiarlo.</div>`;
   return h+(RO?`<div class="info" style="margin-top:6px">Solo lectura. Los cambios los hace el administrador.</div>`:sum)+body;
 }
 /* ---- Horario en celular: «Por día» (un culto por pantalla) y «Tabla» compacta que cabe sin deslizar ---- */
@@ -1248,7 +1269,7 @@ function horMobile(p,RO,m,sched){const mes=MES[m-1],ym=ui.month;
       h+=`<h3 style="margin:14px 0 6px">${g.title}</h3><table class="ctab"><thead><tr><th>Sem</th>${g.cols.map(([w,,sub])=>`<th>${DOWS[w][0]}${SUB[sub]?`<small>${SUB[sub]}</small>`:''}</th>`).join('')}</tr></thead><tbody>`;
       wks.forEach((wk,i)=>{const list=weeks[wk],a=pd(list[0]),b=pd(list[list.length-1]);
         h+=`<tr class="${weekPast(list)?'past':''}"><th>${i+1}<small>${a.getDate()}–${b.getDate()}</small></th>`+g.cols.map(([w,keys])=>{const d=list.find(x=>pd(x).getDay()===w);if(!d)return'<td class="na">·</td>';
-          const as=sched[d]||{},sl=slotsAt(d),ks=keys.filter(k=>sl.some(z=>z.k===k));if(!ks.length)return'<td class="na">·</td>';
+          const as=sched[d]||{},sl=slotsAt(d),ks=keys.filter(k=>sl.some(z=>z.k===k));if(!ks.length)return g.area==='pulpito'&&transOn(d)?`<td class="${svcGone(d)?'pastd':''}"><button class="cc" data-a="hcell" data-v="${esc(d)}" aria-label="${fmt(d)}: transmisión"><span class="trx">Transm.</span></button></td>`:'<td class="na">·</td>';
           return `<td class="${svcGone(d)?'pastd':''}"><button class="cc" data-a="hcell" data-v="${esc(d)}" aria-label="${fmt(d)}">${ks.map(k=>{const s=sl.find(z=>z.k===k),x=person(as[k]),bad=x&&!RO&&slotIssue(d,s,as,sl);return `<span class="${x?(x.id===p.id?'me':'')+(bad?' bad':''):'e'}">${x?esc(SN[x.id]):'—'}</span>`}).join('')}</button></td>`}).join('')+'</tr>'});
       h+='</tbody></table>'}
     return h+`<div class="info" style="margin-top:10px">Nombres abreviados para que entre toda la semana. Toca una celda para ver ese día completo${RO?'':' y cambiarlo'}.</div>`}
@@ -1264,6 +1285,10 @@ function horMobile(p,RO,m,sched){const mes=MES[m-1],ym=ui.month;
   if(w===2||w===6)info=`Preámbulo sugerido: ${esc(preEB(d)[0])}`;
   if(w===4||w===0){const t=transOn(d);info=t?'Hay transmisión internacional':tm[d]?`Enseñanza: ${esc(tm[d].title)}`:'Enseñanza: sin asignar'}
   h+=`<div class="hday"><b>${DOW[w]} ${pd(d).getDate()} · ${sn} ${st}</b><span>${info}${leipOn(d)?' · Visita a Leipzig':''}${gone?' · Ya pasó':''}</span></div>`;
+  h+=dayGroups(d,as,sl,p,RO,gone);
+  return h}
+/* Un culto agrupado por equipo con su color (Horario › Por día y portada de la computadora de sonido). */
+function dayGroups(d,as,sl,p,RO,gone){let h='';
   for(const[ar,lbl]of AGRP){const ss=sl.filter(s=>s.area===ar);if(!ss.length)continue;
     h+=`<div class="hgrp" style="--c:var(${AREAC[ar]})"><i></i>${lbl}</div><div class="card hrows">${ss.map(s=>{const x=person(as[s.k]),bad=x&&!RO?slotIssue(d,s,as,sl):'';
       const lab=s.l.replace(/^(Púlpito|Ofrendas|Alemán|Inglés) · /,ar==='trad'?'$1 · ':'').replace(/^./,c=>c.toUpperCase());
@@ -1271,6 +1296,14 @@ function horMobile(p,RO,m,sched){const mes=MES[m-1],ym=ui.month;
       const inner=`<span class="hl">${esc(lab)}</span><span class="hn ${x?'':'e'} ${x&&x.id===p.id?'me':''}"><span>${name}${bad?`<small>${esc(bad)}</small>`:''}</span>${RO||gone?'':'<em>›</em>'}</span>`;
       return RO||gone?`<div class="hr ${x?'':'empty'}">${inner}</div>`:`<button class="hr ${x?'':'empty'} ${bad?'bad':''}" data-a="edit" data-v="${esc(d+'|'+s.k)}">${inner}</button>`}).join('')}</div>`}
   return h}
+/* Computadora de sonido: el culto de hoy (o el próximo) y el siguiente, solo para mirar. */
+function svcBoard(d,p){const w=pd(d).getDay(),[sn,st]=SVC[w],as=schedOf(d),tm=teachMap();
+  const info=(w===4||w===0)?(transOn(d)?'Hay transmisión internacional':tm[d]?`Enseñanza: ${esc(tm[d].title)}`:'Enseñanza: sin asignar'):'';
+  return `<div class="hday"><b>${DOWL(d)} · ${sn} ${st}</b><span>${info}${leipOn(d)?(info?' · ':'')+'Visita a Leipzig':''}</span></div>`+
+    (as&&canSeeMonth(p,d.slice(0,7))?dayGroups(d,as,slotsAt(d),p,true,false):`<div class="card empty-state">Todavía no hay horario para este día.</div>`)+
+    `<button class="linkbtn" data-a="hor-day" data-v="${esc(d)}" style="margin-top:8px">Ver en el horario</button>`}
+function vKiosk(p){const out=[],x=pd(today);while(out.length<2){if(!svcGone(ds(x)))out.push(ds(x));x.setDate(x.getDate()+1)}const[a,b]=out;
+  return `<h2>${a===today?'Hoy en el culto':'Próximo culto'}</h2>${svcBoard(a,p)}<h3 style="margin-top:24px">Después</h3>${svcBoard(b,p)}`+(seeGrab(p)?`<div style="margin-top:24px"><button class="linkbtn grlink" data-a="tab" data-v="grab">${ICON.grab}Grabaciones de los cultos</button></div>`:'')}
 function dayCard(d,as,tm){
   const w=pd(d).getDay(),slots=slotsAt(d),[sn,st]=SVC[w];let e=0,c=0;
   let info='';
@@ -1320,6 +1353,7 @@ function gridView(weeks,sched,opt={}){
       for(const[w,keys]of g.cols){const d=list.find(x=>pd(x).getDay()===w);
         if(!d){h+='<td class="na">—</td>';continue}
         const as=sched[d]||{},slots=slotsAt(d);
+        if(g.area==='pulpito'&&transOn(d)&&!keys.some(k=>slots.some(z=>z.k===k))){h+=`<td class="${svcGone(d)?'pastd':''}"><span class="gn trx">Transm.</span></td>`;continue}
         h+=`<td class="${svcGone(d)?'pastd':''}">${leipOn(d)?'<small class="lz">Visita Leipzig</small>':''}<div class="cn ${keys.length===4?'two':''}">${keys.map(k=>{const s=slots.find(z=>z.k===k);return s?(k==='predica'?'<small class="info" style="margin:2px 0 0">Predi.</small>':k==='pul'&&slots.some(z=>z.k==='predica')?'<small class="info" style="margin:2px 0 0">Intro.</small>':'')+gcell(d,s,as,slots,opt):''}).join('')}</div></td>`}
       h+='</tr>'}
     h+='</tbody></table></div></section>'}
@@ -1327,7 +1361,7 @@ function gridView(weeks,sched,opt={}){
   return h;
 }
 function gcell(d,s,as,slots,opt={}){const key=d+'|'+s.k,p=person(as[s.k]);
-  if(opt.ro)return `<span class="gn ${p&&p.id===opt.me?'meh':''}">${p?esc(p.name):'—'}</span>`;
+  if(opt.ro||svcGone(d))return `<span class="gn ${p&&p.id===opt.me?'meh':''}">${p?esc(p.name):'—'}</span>`;
   let warn=p?why(p,s,d,as,slots):'';
   if(p&&!warn&&(s.pair||s.pairOf)){const o=person(as[s.pair||s.pairOf]);if(o&&o.sex!==p.sex)warn='pareja mixta'}
   return `<button class="pick g ${p?'':'empty'} ${warn?'bad':''}" data-a="edit" data-v="${esc(key)}" ${warn?`title="${esc(warn)}"`:''}>${p?esc(p.name):emptyLbl(d,s.k,'Vacío')}${warn?' · '+esc(warn):''}</button>`}
@@ -1524,7 +1558,7 @@ function vPer(){
 
 /* ---------- acciones ---------- */
 // «Ver como» otra persona: solo para mirar. Estas acciones no cambian nada guardado.
-const VIEWOK=new Set(['gr-more','dkn','cal-x','lzv','lzy','lzm','lzday','lz-x','org-tog','hw','hd','gap-go','hcell','msg-old','rsvp-ed','cv','lsel','dm','ic-go','logout','viewas','tab','month','area','view','mv','cm','selday','out-open','late-open','panel-x','pdf','dlpdf','msg-open','msg-x','md-x','m-open','m-del-no','av-list','av-all','priv-open','priv-x','priv-lang','cal-g','ne-x','t-past','upd','cal-hide','menu','n-go','rep-x','mrow','mrow-x','hmenu','hmenu-x','dk-day','dk-week','dk-go','dk-hor','bell','sheet-x','av-mode','av-open','av-close','regen-no','pick-x','open','delp-no','t-del-no','tr-done','install','install-x','push-on','cal-get','cal-copy','del-no','av-x']);
+const VIEWOK=new Set(['hor-day','next-go','nb-open','nb-x','gap-next','gr-more','dkn','cal-x','lzv','lzy','lzm','lzday','lz-x','org-tog','hw','hd','gap-go','hcell','msg-old','rsvp-ed','cv','lsel','dm','ic-go','logout','viewas','tab','month','area','view','mv','cm','selday','out-open','late-open','panel-x','pdf','dlpdf','msg-open','msg-x','md-x','m-open','m-del-no','av-list','av-all','priv-open','priv-x','priv-lang','cal-g','ne-x','t-past','upd','cal-hide','menu','n-go','rep-x','mrow','mrow-x','hmenu','hmenu-x','dk-day','dk-week','dk-go','dk-hor','bell','sheet-x','av-mode','av-open','av-close','regen-no','pick-x','open','delp-no','t-del-no','tr-done','install','install-x','push-on','cal-get','cal-copy','del-no','av-x']);
 /* Computadora de sonido: para hacer cambios pide la contraseña de cambios (se guarda solo su huella SHA-256). Queda desbloqueada 15 min. */
 const KPH='0fcaff49b4921d6855e3f7c4483ba6e16b809c444cbaf74638e15e72530e6e01';
 const kioskLocked=()=>isKiosk()&&!ui.viewAs&&!(ui.kUntil>Date.now());
@@ -1563,10 +1597,15 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   case'install-x':ui.hideInstall=true;try{localStorage.setItem('lb-noinstall','1')}catch(e){}break;
   case'ic-go':{const[d,ed]=v.split('|');nGo({tab:'mis',d,ed});return}
   case'it-none':{state.intro=state.intro||{};const x=state.intro[v]=state.intro[v]||{};x.noLink=true;ui.flash='Listo: ya no se te recuerda el testimonio.';break}
-  case'tab':ui.calPop=null;ui.lzPop=null;if(v==='aj'&&ui.tab!=='aj')ui.prevTab=ui.tab;if(v==='hor'&&ui.tab!=='hor'&&!DESK()){ui.view='cards';ui.hw=null;ui.hd=null}ui.menu=false;ui.bell=false;ui.tab=v;ui.edit=null;scrollTo(0,0);break;
-  case'month':{ui.hw=null;ui.hd=null;const[y,m]=ui.month.split('-').map(Number);const d=new Date(y,m-1+(+v),1);ui.month=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;ui.regen=false;break}
-  case'area':ui.area=v;break;
-  case'view':ui.view=v;ui.edit=null;break;
+  case'hor-day':nGo({tab:'hor',month:v.slice(0,7),d:v,hor:true});return;
+  case'next-go':nGo({tab:'mis',d:v});return;
+  case'nb-open':ui.nbHelp=true;render();return;
+  case'nb-x':ui.nbHelp=false;render();return;
+  case'gap-next':{const els=[...document.querySelectorAll('.gwrap .pick.empty,.gwrap .pick.bad,[data-hday] .pick.empty,[data-hday] .pick.bad')];if(!els.length)return;ui.gapI=((ui.gapI??-1)+1)%els.length;const el=els[ui.gapI];el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flashc');setTimeout(()=>el.classList.remove('flashc'),2200);el.focus({preventScroll:true});return}
+  case'tab':ui.nbHelp=false;ui.calPop=null;ui.lzPop=null;if(v==='aj'&&ui.tab!=='aj')ui.prevTab=ui.tab;if(v==='hor'&&ui.tab!=='hor'&&!DESK()){ui.view='cards';ui.hw=null;ui.hd=null}ui.menu=false;ui.bell=false;ui.tab=v;ui.edit=null;scrollTo(0,0);break;
+  case'month':{ui.hw=null;ui.hd=null;ui.gapI=null;const[y,m]=ui.month.split('-').map(Number);const d=new Date(y,m-1+(+v),1);ui.month=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;ui.regen=false;break}
+  case'area':ui.area=v;ui.gapI=null;break;
+  case'view':ui.view=v;ui.edit=null;ui.gapI=null;break;
   case'org-tog':ui.orgOpen=!ui.orgOpen;break;
   case'hw':{const ws=[...new Set(monthDates(ui.month).map(mondayOf))],i=ws.indexOf(ui.hw)+(+v);if(i>=0&&i<ws.length){ui.hw=ws[i];ui.hd=null}break}
   case'hd':ui.hd=v;break;
