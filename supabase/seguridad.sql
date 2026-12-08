@@ -6,7 +6,7 @@
 --  2. Cada uno ve solo su propia fila de «members» (el admin ve todas).
 --  3. Cada celular solo puede registrarse para recibir los avisos de su propia cuenta.
 --  4. Solo el admin puede cambiar quién es admin o pastor, las labores (roles), las asignaciones fijas,
---     qué meses están publicados, ni quitar personas. Si otra cuenta lo intenta, se rechaza.
+--     qué meses están publicados, ni quitar personas (ni sacarlas del arreglo ni marcarlas «deleted»). Si otra cuenta lo intenta, se rechaza.
 --  5. Copia de seguridad: se guardan las últimas 150 versiones del estado (para poder recuperar si algo se borra).
 
 -- Persona de la cuenta que está usando la app
@@ -65,6 +65,7 @@ language sql immutable as $$
                'id', p ->> 'id',
                'admin', coalesce(p ->> 'admin', 'false') = 'true',
                'pastor', coalesce(p ->> 'pastor', 'false') = 'true',
+               'deleted', p ? 'deleted' and p -> 'deleted' not in ('false'::jsonb, 'null'::jsonb, '0'::jsonb),
                'roles', coalesce((select jsonb_agg(r order by r) from jsonb_array_elements_text(coalesce(p -> 'roles', '[]'::jsonb)) r), '[]'::jsonb))
              order by p ->> 'id')
       from jsonb_array_elements(coalesce(j -> 'people', '[]'::jsonb)) p), '[]'::jsonb),

@@ -14,11 +14,11 @@ App web instalable (PWA) para organizar las labores del grupo de Pistoriusstraß
 ## Cómo publicar (siempre así)
 
 1. Cambiar el código.
-2. **Subir la versión en 3 sitios** (cada publicación sube +0.1, hoy va en **17.0**):
+2. **Subir la versión en 3 sitios** (cada publicación sube +0.1, hoy va en **17.1**):
    - `public/app.js` → `const APPV = 'X.Y'`
    - `public/version.json` → `{"v":"X.Y"}`
-   - `public/sw.js` → `const CACHE = 'labores-vNN'` (+1, hoy `labores-v176`)
-3. `node --check public/app.js`
+   - `public/sw.js` → `const CACHE = 'labores-vNN'` (+1, hoy `labores-v177`)
+3. `bash tools/revisar.sh` (sintaxis de `app.js`, tipos de las dos funciones con `deno check` y prueba `tools/test_reglas.ts`: las reglas copiadas en `mcp` dan lo mismo que las de la app; si no hay deno, lo baja con npx). **Correrlo también antes de desplegar una función.**
 4. Probar (ver «Pruebas»).
 5. `git commit` con mensaje en español «Versión X.Y: qué cambió» y `git push origin main`. Cloudflare publica solo en 1–2 min.
 6. La app instalada se actualiza sola: al volver a abrirla compara `version.json` y recarga; cada 30 min muestra un aviso de actualización.
@@ -35,6 +35,7 @@ public/
   go.js             Aviso de «la app cambió de dirección» (solo en el dominio viejo)
   privacy.js        Aviso de privacidad ES/DE (PRIV_V = versión; subirla obliga a aceptar de nuevo)
   config.js         URL y anon key de Supabase
+  vendor/           supabase-js 2.117.3 y jspdf 2.5.1 + autotable 3.8.2 copiados de npm (sin CDN); jspdf se carga solo al descargar un PDF (`loadJs` en `savePdf`)
   version.json      Versión publicada (para la autoactualización)
   _headers          CSP + no-cache para HTML/JS (Cloudflare)
   manifest.webmanifest, icon-*.png, badge.png (ícono «LB» de la notificación)
@@ -43,17 +44,19 @@ supabase/
   push.sql                  pg_cron: llama a la función cada 30 min
   schema.sql                Tablas
   seguridad.sql             private_info, reglas por persona, guardia del estado (solo admin), historial
-netlify.toml        Desactivado (ignore = "exit 0"); ya no se usa Netlify
+tools/
+  revisar.sh                Revisión antes de publicar/desplegar
+  test_reglas.ts            Prueba: why()/slotsAt() de app.js = las del conector mcp
 ```
 
-**CSP:** `script-src 'self' https://cdn.jsdelivr.net` → **nada de scripts inline ni `onclick=`**. Todos los eventos van por delegación: `document.addEventListener('click', …closest('[data-a]'))` con `data-a="accion"` y `data-v="valor"`, y el `switch(a)` grande en `app.js`. Los `input` usan `data-c` o listeners delegados.
+**CSP:** `script-src 'self'` (las librerías están en `public/vendor/`, no se usa CDN; para subir de versión, bajar el archivo de npm, cambiar el nombre en `index.html` y en `SHELL` de `sw.js`) → **nada de scripts inline ni `onclick=`**. Todos los eventos van por delegación: `document.addEventListener('click', …closest('[data-a]'))` con `data-a="accion"` y `data-v="valor"`, y el `switch(a)` grande en `app.js`. Los `input` usan `data-c` o listeners delegados.
 
 ## Arquitectura
 
 - **Frontend:** `render()` reconstruye `#app` con template strings a partir de `state` y `ui`. Cada pestaña es una función `vMis`, `vCal`, `vDisp`, `vHor`, `vEns`, `vPer`, `vAj`; en PC (≥1024 px) `vMis` se reemplaza por `vDash` (panel de escritorio) y el menú pasa a la izquierda.
 - **Datos:** Supabase. Todo el estado compartido es **un solo documento JSON** en la tabla `app_state` (fila `id='main'`, columnas `json` y `version`). Se guarda con control de versión (`save()` → `push()`), y llega en tiempo real a los demás (Realtime). Funciona bien para ~22 usuarios; si crece, separar en tablas.
 - **Datos privados:** teléfono y correo van en la tabla `private_info` (solo admin y la propia persona). Cuando el admin entra, `movePriv()` los pasa allí y marca `state.privMoved`; desde entonces `sharedObj()` los quita del estado compartido y `applyPriv()` los vuelve a poner en memoria. Si la tabla no existe, todo sigue como antes.
-- **Guardia del estado (`seguridad.sql`):** un trigger rechaza (código 42501) que alguien que no es admin cambie admin/pastor/roles, `fixed`, `published` o quite personas; guarda las últimas 150 versiones en `app_state_history`.
+- **Guardia del estado (`seguridad.sql`):** un trigger rechaza (código 42501) que alguien que no es admin cambie admin/pastor/roles, `fixed`, `published` o quite personas (sacarlas del arreglo o marcar `deleted`; aplicado en producción el 8 dic 2026); guarda las últimas 150 versiones en `app_state_history`.
 - **Sincronización:** el último estado sincronizado se guarda en `localStorage` (`labores-berlin-v1-base`) para unir cambios pendientes al volver; al volver a la app se hace `refetch()`; Realtime no redibuja mientras alguien escribe (`softRender()`).
 - **Otras tablas:** `members` (email ↔ person_id, is_admin; cada uno ve solo su fila), `push_subs` (suscripciones Web Push), `push_log` (para no repetir avisos), bucket `fichas` (casi en desuso; ahora las fichas son enlaces de Drive).
 - **Auth:** Supabase email + contraseña. Nunca ver ni pedir contraseñas.
@@ -74,8 +77,8 @@ netlify.toml        Desactivado (ignore = "exit 0"); ya no se usa Netlify
 - **Seguridad: la dirección es la contraseña.** `MCP_KEY` (64 caracteres hex) es un secreto de las funciones de Supabase; sin ella responde 404 (sin `WWW-Authenticate`, para que Claude no intente OAuth). Si se filtra: cambiar `MCP_KEY` (Supabase › Edge Functions › Secrets o Management API `/secrets`) y volver a agregar el conector. **Nunca escribir la clave en el repo ni en el chat.**
 - **Actúa como David (admin)**, escribe `app_state` con control de versión (`mutate`, reintenta si hay conflicto) y manda los avisos igual que la app (aviso en la app + push). Nunca lee `private_info`.
 - **Herramientas:** `buscar_persona`, `ver_dia`, `ver_mes`, `labores_de_persona`, `candidatos_puesto`, `ver_predicaciones` (solo leer); `asignar_puesto` (pide `forzar` si `why()` da un motivo), `quitar_de_puesto`, `agregar_ensenanza`, `editar_ensenanza` (título y fichas; cierra reportes de fichas y avisa), `mover_ensenanza`, `transmision` (agregar/quitar; no rellena puestos como `fixDate`, informa los vacíos), `visita_leipzig` (crear/editar; saca a los viajeros de ese sábado), `enviar_mensaje`, `crear_reunion`. Las que avisan a gente tienen `confirmar`: sin él solo devuelven una vista previa.
-- **Reglas duplicadas:** `slotsFor`/`slotsAt`/`why`/`combo`/`svcGone` de app.js y `teachMapS`/`sendTo` de push están copiadas en `mcp`: **si cambian en la app, cambiarlas también allí.**
-- **Desplegado:** versión 1 (5 dic 2026), SHA-256 `7df51664e87a0829459dfb4e50a797281300c56271b69223aec6cceba76d652b`. Desplegar con `POST /v1/projects/hooqurezzjbzcgjtuqnn/functions/deploy?slug=mcp` (multipart: `metadata={"entrypoint_path":"index.ts","name":"mcp","verify_jwt":false}` + `file`). Probar desde SQL con `net.http_post` a la dirección con la clave (desde el entorno de Claude Code no se llega a `*.supabase.co`).
+- **Reglas duplicadas:** `slotsFor`/`slotsAt`/`why`/`combo`/`svcGone` de app.js y `teachMapS`/`sendTo` de push están copiadas en `mcp`: **si cambian en la app, cambiarlas también allí** (`tools/test_reglas.ts` avisa si `why`/`slotsAt` no coinciden; la regla `freeAlab` falta a propósito).
+- **Desplegado:** versión 2 (8 dic 2026: agrega la regla `introNotWith`), SHA-256 `1d93316436f5750d6c2a9b6fd9415394df995a2773375dbf063748e656529874`. Desplegar con `POST /v1/projects/hooqurezzjbzcgjtuqnn/functions/deploy?slug=mcp` (multipart: `metadata={"entrypoint_path":"index.ts","name":"mcp","verify_jwt":false}` + `file`). Probar desde SQL con `net.http_post` a la dirección con la clave (desde el entorno de Claude Code no se llega a `*.supabase.co`).
 - **Pruebas locales:** reemplazar los `npm:` por paquetes de Node, un Supabase falso y `Deno.serve` falso, transpilar con esbuild y mandar JSON-RPC (`initialize`, `tools/list`, `tools/call`).
 
 ## Modelo de datos (`state`)
@@ -171,7 +174,7 @@ iPhone: en `sw.js` solo opciones básicas de notificación (vibrate/renotify/act
 - **Mi calendario › Mi mes:** al tocar un día de la cuadrícula se abre una ventana (`calSheet`, `ui.calPop`) con lo que toca ese día; ya no se muestra debajo. botones «Calendario | Lista» (`ui.cv`, se recuerda en el aparato). La lista es compacta (una fila por cada culto del mes con labor, también los pasados en gris; hoy con el número en dorado: día, hora, culto y labores en texto), sin detalles ni botones.
 - **Horario en celular (`horMobile`, <1024 px; en PC sigue la tabla grande):** «Organización del mes» plegada en una fila; barra «N puestos por revisar · Ver/Siguiente» (`gap-go`); dos vistas (al entrar a Horario siempre abre **Por día** en el próximo culto; en PC sigue la Tabla): **Por día** (semana con flechas `ui.hw`, 7 botones de día `ui.hd`, el culto completo agrupado por equipo, tocar un nombre abre el selector) y **Tabla** compacta (nombres abreviados con `shortNames()`, cabe sin deslizar; tocar una celda lleva a ese día).
 - «No puedo ir» y «Llego tarde» quedan siempre visibles en cada tarjeta (no esconderlos en un menú), pero como acciones discretas: fila al pie con línea fina, enlaces de texto gris con ícono (`.acts.quiet` / `.qa`), no botones grandes.
-- En PC, junto al título «Labores Berlín» del menú lateral sale la versión (`.sver`, «v17.0», toma `APPV`).
+- En PC, junto al título «Labores Berlín» del menú lateral sale la versión (`.sver`, «v17.1», toma `APPV`).
 - Espaciado en pasos de 8 px; **16 px entre contenido y botones**.
 - Una acción principal por pantalla; lo poco usado o delicado en menú ⋯ o con confirmación.
 - Estado como etiqueta (● Publicado / ● Borrador), filas que dicen cómo va («2 de 22 enviaron ›»).
@@ -191,7 +194,7 @@ iPhone: en `sw.js` solo opciones básicas de notificación (vibrate/renotify/act
 
 ## Pruebas
 
-No hay tests automáticos. Se prueba con **Playwright (Python)** cargando `public/` con un Supabase falso y datos de prueba, ejecutando acciones con `page.evaluate` y sacando capturas (390×844 celular, 1440×1000 PC). Patrón útil: `ui.viewAs='<id>'; resolveMe(); ui.tab='mis'; render()` para ver la app como otra persona. Para la función: quitar los `import`, transpilar con esbuild y correr con un cliente Supabase falso, simulando horas (`run('2026-11-13T14:00:00Z')`).
+La única prueba automática es `tools/test_reglas.ts` (dentro de `tools/revisar.sh`). Lo demás se prueba con **Playwright (Python)** cargando `public/` con un Supabase falso y datos de prueba, ejecutando acciones con `page.evaluate` y sacando capturas (390×844 celular, 1440×1000 PC). Patrón útil: `ui.viewAs='<id>'; resolveMe(); ui.tab='mis'; render()` para ver la app como otra persona. Para la función: quitar los `import`, transpilar con esbuild y correr con un cliente Supabase falso, simulando horas (`run('2026-11-13T14:00:00Z')`).
 
 ## Estado actual y cómo seguir en un chat nuevo (26 nov 2026)
 
@@ -206,11 +209,11 @@ No hay tests automáticos. Se prueba con **Playwright (Python)** cargando `publi
 
 ## Pendientes
 
-- [x] `seguridad.sql` aplicado y función `push` desplegada (versión 51 en Supabase, SHA-256 `62570758…5fd790f6f`, 25 nov 2026). Los teléfonos y correos pasan a `private_info` la próxima vez que David abra la app.
+- [x] `seguridad.sql` aplicado y función `push` desplegada (versión 53 en Supabase, SHA-256 `49c02d77…3578e749c1`, 8 dic 2026: arreglado «Borrar mi cuenta», que fallaba siempre). Los teléfonos y correos pasan a `private_info` la próxima vez que David abra la app.
 - [x] (15 nov) Llamada de pg_cron con `timeout_milliseconds := 60000` (aplicado en Supabase y en `push.sql`): antes superaba los 5 s y no se veía la respuesta. Los resultados quedan en `net._http_response`.
 - [ ] Pendiente de seguridad: cualquier miembro todavía puede escribir horarios y avisos en el estado compartido (se puede recuperar con `app_state_history`); separarlo en tablas lo resolvería del todo.
 
-- [ ] Borrar el proyecto viejo de Cloudflare `labores-berlin-idmji` (fin de noviembre).
+- [ ] Borrar el proyecto viejo de Cloudflare `labores-berlin-idmji` (fin de noviembre). Después, borrar `public/go.js`, su `<script>` en `index.html` y su entrada en `SHELL` de `sw.js`.
 - [ ] Quitar el nombre de la iglesia del documento VVT.
 - [ ] Ver quién no activó notificaciones.
 - [ ] A futuro: si la app crece, migrar a React + Vite y separar `app_state` en tablas.

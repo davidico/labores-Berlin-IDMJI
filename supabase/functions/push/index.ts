@@ -19,7 +19,6 @@ const cors = {
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-const ERRORS: string[] = [];
 // iPhone/iPad: formato «declarativo» (iOS 18.4+): el sistema muestra el aviso directamente y se pide que NO sea silencioso.
 // Los campos title/body/url de siempre van también, para los iPhone más viejos (los lee sw.js).
 const ORIGIN = 'https://labores-berlin.pages.dev';
@@ -30,7 +29,7 @@ const payloadFor = (endpoint: string, title: string, body: string, url: string, 
     ? { web_push: 8030, notification: { title, body, navigate: ORIGIN + (url.startsWith('/') ? url : '/'), silent: false, lang: 'es' }, title, body, url }
     : actions ? { title, body, url, actions } : { title, body, url });
 // deno-lint-ignore no-explicit-any
-async function sendTo(ids: string[], title: string, body: string, url = '/', actions?: any[], decl = true) {
+async function sendTo(ids: string[], title: string, body: string, url = '/', actions?: any[], decl = true, errs?: string[]) {
   ids = [...new Set(ids)];
   if (!ids.length) return 0;
   const { data } = await SB.from('push_subs').select('endpoint,sub').in('person_id', ids);
@@ -43,7 +42,7 @@ async function sendTo(ids: string[], title: string, body: string, url = '/', act
       const code = (e as { statusCode?: number }).statusCode;
       const msg = String((e as { body?: string }).body || (e as Error).message || e).slice(0, 300);
       console.error('push fallo', code, msg);
-      ERRORS.push(`${code ?? '-'} ${msg}`);
+      errs?.push(`${code ?? '-'} ${msg}`);
       if (code === 404 || code === 410) await SB.from('push_subs').delete().eq('endpoint', r.endpoint);
     }
   }
@@ -487,7 +486,6 @@ const okUrl = (u: unknown) => typeof u === 'string' && /^\/\?(?:(?:n|go|d)=[\w.-
 const RL = { max: 40, mins: 10 };
 
 Deno.serve(async (req) => {
-  ERRORS.length = 0;
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method === 'GET') { const q = new URL(req.url).searchParams; return calendar(q.get('p') || '', q.get('t') || ''); }
   // deno-lint-ignore no-explicit-any
@@ -500,8 +498,9 @@ Deno.serve(async (req) => {
     if (!used?.length) return json({ error: 'no autorizado' }, 401);
     let to = [b.to];
     if (b.to === '*') { const { data: all } = await SB.from('push_subs').select('person_id'); to = [...new Set((all ?? []).map((x: { person_id: string }) => x.person_id))]; }
-    const sent = await sendTo(to, b.decl === false ? 'Prueba A' : 'Prueba de avisos', b.decl === false ? 'Aviso de prueba A (formato de antes).' : b.to === '*' ? 'Es solo una prueba: si ves esto, los avisos funcionan en tu celular. No tienes que hacer nada.' : 'Si ves esto, los avisos funcionan en este aparato.', '/?go=mis', undefined, b.decl !== false);
-    return json({ sent, errors: ERRORS });
+    const errors: string[] = [];
+    const sent = await sendTo(to, b.decl === false ? 'Prueba A' : 'Prueba de avisos', b.decl === false ? 'Aviso de prueba A (formato de antes).' : b.to === '*' ? 'Es solo una prueba: si ves esto, los avisos funcionan en tu celular. No tienes que hacer nada.' : 'Si ves esto, los avisos funcionan en este aparato.', '/?go=mis', undefined, b.decl !== false, errors);
+    return json({ sent, errors });
   }
   if (b.mode === 'daily') {
     // Limpieza de filas viejas del límite de frecuencia
@@ -522,8 +521,9 @@ Deno.serve(async (req) => {
     const st = await readState();
     // deno-lint-ignore no-explicit-any
     const admins = st ? (st.people || []).filter((x: any) => x.admin && !x.deleted).map((x: any) => x.id) : [];
-    const sent = await sendTo(admins, 'Prueba de Labores Berlín', 'Si ves esto, las notificaciones funcionan.');
-    return json({ sent, errors: ERRORS });
+    const errors: string[] = [];
+    const sent = await sendTo(admins, 'Prueba de Labores Berlín', 'Si ves esto, las notificaciones funcionan.', '/', undefined, true, errors);
+    return json({ sent, errors });
   }
   if (b.mode === 'delete-me') {
     // Borrar mi cuenta: se borran los datos personales y la cuenta de acceso.
@@ -542,7 +542,7 @@ Deno.serve(async (req) => {
       }
       // Quitar su id de visitas, disponibilidad, reuniones, avisos y asignaciones fijas
       // deno-lint-ignore no-explicit-any
-      for (const l of (st.leipzig || []) as any[]) if (Array.isArray(l.going)) l.going = l.going.filter((x: string) => x !== pid); if (Array.isArray(l.no)) l.no = l.no.filter((x: string) => x !== pid);
+      for (const l of (st.leipzig || []) as any[]) { if (Array.isArray(l.going)) l.going = l.going.filter((x: string) => x !== pid); if (Array.isArray(l.no)) l.no = l.no.filter((x: string) => x !== pid); }
       // deno-lint-ignore no-explicit-any
       for (const av of Object.values(st.avReqs || {}) as any[]) if (av && av.done) delete av.done[pid];
       // deno-lint-ignore no-explicit-any

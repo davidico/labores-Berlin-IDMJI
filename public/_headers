@@ -1,6 +1,6 @@
 # Cabeceras para Cloudflare Pages
 /*
-  Content-Security-Policy: script-src 'self' https://cdn.jsdelivr.net
+  Content-Security-Policy: script-src 'self'
 /
   Cache-Control: no-cache
 /index.html

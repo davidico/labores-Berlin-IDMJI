@@ -641,7 +641,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '17.0';
+const APPV = '17.1';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -1386,10 +1386,12 @@ function buildPdf(ym){
     body:rows.map(([lab,l])=>{const t=dayIn(l,4),s=dayIn(l,0),gd=d=>d?['grd1','grd2','grd3'].map(k=>g(d,k)).join('\n'):'—';return[lab,pair(t,'ofr1','ofr2'),g(t,'ent'),g(t,'mic1'),gd(t),s?pair(s,'ofr1','ofr2')+'\n'+pair(s,'ofr3','ofr4'):'—',g(s,'ent'),s?g(s,'mic1')+'\n'+g(s,'mic2'):'—',gd(s)]}),columnStyles:wkCol});
   return{doc,name:`Labores Berlin - ${mes} ${y}.pdf`};
 }
+/* Las librerías del PDF se bajan solo la primera vez que alguien descarga un PDF. */
+const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 async function savePdf(ym){
-  if(!DL||!window.jspdf){ui.pdfMsg='La descarga del PDF no está disponible aquí.';render();return}
   ui.pdfMsg='Preparando el PDF…';render();
-  try{const{doc,name}=buildPdf(ym);await DL.save({filename:name,data:doc.output('blob')});ui.pdfMsg=''}
+  try{if(!window.jspdf){await loadJs('vendor/jspdf-2.5.1.min.js');await loadJs('vendor/jspdf-autotable-3.8.2.min.js')}
+    const{doc,name}=buildPdf(ym);await DL.save({filename:name,data:doc.output('blob')});ui.pdfMsg=''}
   catch(e){ui.pdfMsg=e&&e.code==='declined'?'':'No se pudo descargar el PDF. Intenta de nuevo.'}
   render()}
 

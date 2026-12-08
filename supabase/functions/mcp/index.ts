@@ -109,6 +109,7 @@ function why(st: any, acc: Set<string>, p: any, s: any, date: string, as: any, s
   if (s.excl && s.excl.includes(p.id)) return 'no va en la puerta este día';
   if (s.only && !s.only.includes(p.id)) return 'semana de Leipzig: esta parte la hace ' + s.only.map((i: string) => nm(st, i)).join(' o ');
   if (p.noSlots && p.noSlots.includes(s.k)) return 'no hace esta parte';
+  if (p.introNotWith && s.tag === 'trI' && as.pul === p.introNotWith) return 'la introducción de púlpito la tiene ' + nm(st, p.introNotWith);
   if (p.maxOne && slots.some((o) => o.k !== s.k && as[o.k] === p.id)) return 'solo hace una labor por culto';
   if (/_pred$/.test(s.k) && !roles.includes('predicacion') && predOn(st)) return 'no tiene «Interpreta predicación»';
   const av = (st.avReqs || {})[date.slice(0, 7)];
@@ -377,7 +378,7 @@ function build() {
       needDate(fecha); if (fecha < berlinNow().day) throw new ToolError('Esa fecha ya pasó.');
       const m = { id: uid(), title: titulo.trim(), date: fecha, time: (hora || '').trim(), place: (lugar || '').trim(), notes: (notas || '').trim(), areas: [...new Set(equipos)], from: ADMIN, ts: Date.now(), rsvp: {} };
       c.st.meets = c.st.meets || []; c.st.meets.push(m);
-      const inv = m.areas.includes('all') ? live(c.st).map((x: any) => x.id) : [...new Set(m.areas.flatMap((a: string) => teamIds(c.st, a)))];
+      const inv = m.areas.includes('all') ? live(c.st).map((x: any) => x.id) : [...new Set(m.areas.flatMap((a: any) => teamIds(c.st, String(a))))];
       const n = c.notify(inv, `${nm(c.st, ADMIN)} convoca a reunión: ${m.title} · ${fmt(fecha)}${m.time ? ' ' + m.time : ''}. Confirma en Labores.`);
       return `Reunión «${m.title}» el ${fmt(fecha)}${m.time ? ' ' + m.time : ''}. Se invita a ${n} personas.`;
     }, !!confirmar)));
