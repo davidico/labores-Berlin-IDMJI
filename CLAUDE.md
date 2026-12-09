@@ -14,10 +14,10 @@ App web instalable (PWA) para organizar las labores del grupo de Pistoriusstraß
 ## Cómo publicar (siempre así)
 
 1. Cambiar el código.
-2. **Subir la versión en 3 sitios** (cada publicación sube +0.1, hoy va en **17.4**):
+2. **Subir la versión en 3 sitios** (cada publicación sube +0.1, hoy va en **17.5**):
    - `public/app.js` → `const APPV = 'X.Y'`
    - `public/version.json` → `{"v":"X.Y"}`
-   - `public/sw.js` → `const CACHE = 'labores-vNN'` (+1, hoy `labores-v180`)
+   - `public/sw.js` → `const CACHE = 'labores-vNN'` (+1, hoy `labores-v181`)
 3. `bash tools/revisar.sh` (sintaxis de `app.js`, tipos de las dos funciones con `deno check` y prueba `tools/test_reglas.ts`: las reglas copiadas en `mcp` dan lo mismo que las de la app; si no hay deno, lo baja con npx). **Correrlo también antes de desplegar una función.**
 4. Probar (ver «Pruebas»).
 5. `git commit` con mensaje en español «Versión X.Y: qué cambió» y `git push origin main`. Cloudflare publica solo en 1–2 min.
@@ -61,7 +61,7 @@ tools/
 - **Otras tablas:** `members` (email ↔ person_id, is_admin; cada uno ve solo su fila), `push_subs` (suscripciones Web Push), `push_log` (para no repetir avisos), bucket `fichas` (casi en desuso; ahora las fichas son enlaces de Drive).
 - **Auth:** Supabase email + contraseña. Nunca ver ni pedir contraseñas.
 - **Función `push`** (Verify JWT desactivado; se valida por dentro), modos:
-  - `{"mode":"daily"}` → la llama pg_cron cada 30 min; ejecuta `monthly()`, `pastorReminders()`, `todayReminder()`, `introReminders()`, `leipzigInvite()`, `daily()`. Cada aviso se deduplica con `once(clave)` o `push_log`.
+  - `{"mode":"daily"}` → la llama pg_cron cada 30 min; ejecuta `monthly()`, `pastorReminders()`, `todayReminder()`, `introReminders()`, `openReqReminder()`, `leipzigInvite()`, `daily()`. Cada aviso se deduplica con `once(clave)` o `push_log`.
   - `{"mode":"send", to, title, body, url}` → la usa la app (`pushOut`) para avisos por acción. `url` solo acepta rutas internas `/?…`.
   - `GET ?p=<persona>&t=<firma>` → calendario ICS personal (HMAC con `VAPID_PRIVATE_KEY+':cal'`; `*todos` = calendario completo para admin).
   - `caltoken`, `delete-me` (borra cuenta y anonimiza), `ping`.
@@ -117,6 +117,7 @@ tools/
 - **Quitar persona:** se marca `deleted` (no se borra del arreglo), sale de las labores que vienen (se rellenan) y se borran sus filas en members, push_subs y private_info.
 - **Sin disponibilidad no se asigna:** si el admin pidió la disponibilidad de un mes (`avReqs[ym]`) y la persona no la envió (`done[id]`), ese mes no se le asigna nada (`noAv()` en `why()`: «no envió su disponibilidad de este mes»). **Los pastores son la excepción** (pueden siempre). Tampoco se aplica a quien **no tiene cuenta en la app** (sin correo, p. ej. Marion y Tomasa, que guardan ofrendas): no pueden enviarla. El pedido en Mis días y los avisos del día 15 y 20 lo dicen (a los que no son pastor).
 - **Preámbulo para todo púlpito:** los de púlpito ven el preámbulo sugerido los martes, sábados (estudio bíblico), domingos con transmisión **y los días de enseñanza (jue/dom: una sola sección «Enseñanza del culto» con el diseño de la tarjeta «Próxima enseñanza» de PC: título, filas Predica / Introducción y «Tema de la introducción», clases `.ttl/.trows/.trow/.ttema`)** aunque no les toque (`it.pre` en `myItems`; no sale si ese día predican o tienen `pul`): sección «Preámbulo sugerido» con etiqueta gris (sin dorado) y la nota «Este día no estás en el púlpito…»; quien sirve ese día lo sigue viendo como siempre (etiqueta dorada).
+- **Quien tiene el puesto `predica`** (jueves antes de Leipzig, p. ej. David) ve como el pastor «Tu predicación» + «Preámbulo sugerido» dorado (tema e introducción).
 - **Pastor (pastor + púlpito) en jueves y domingos:** ve todas las predicaciones en Labores. Donde predica: «Tu predicación» + «Preámbulo sugerido» dorado (tema de la introducción y quién la da). Donde predica David: tarjeta «Enseñanza del culto» (título, Predica: David, Introducción, tema) con `it.pastorView`.
 - **Púlpito Lun/Mié/Vie (inicia / finaliza):** el generador prefiere dos personas distintas (+500 en `score` y en `refill` si ya tiene el otro puesto de púlpito ese día); la misma persona solo si no hay nadie más disponible. Cada día se llena al azar primero «inicia» o «finaliza». Además se reparte por semana: quien ya inició esa semana tiene +120 para volver a iniciar (igual con finalizar, +8 por cada vez en el mes) y, al terminar el día, si cambiar inicia↔finaliza repite menos, se cambian. David evita lun/mié (`freeAlab`, para que Gabriela vaya a la alabanza), pero se le pone si hace falta.
 - **Día elegido para interpretar la predicación (`predPref[ym]`, en Mis días):** el generador lo reserva **antes** de llenar los demás puestos (`genOnce`), así ese día la persona interpreta la predicación (y los testimonios) y ya no queda en la puerta ni en otra labor que no combine (p. ej. Carlos: puerta fija los domingos y preferido los jueves).
@@ -141,6 +142,7 @@ tools/
 | Lun–Mié 8:00 | Pastor: fichas o títulos que faltan | `?go=ens` |
 | Vie 15:00 (Sáb 15:00 si no respondió) | Pastor: ¿hay transmisión? con botones Sí/No | `?tr=fecha` |
 | Mié 10:00 y Jue 16:00 / Vie 10:00 y Sáb 16:00 | Introducción del jue / dom: poner cita | `?go=ic&d=fecha` |
+| Día de culto 18:00 (sáb 17:00, dom 8:00) | Admin y pastor: reemplazos que siguen sin resolver («Aún no hay reemplazo», `openReqReminder`, mismo criterio que `openReqs`; solo meses publicados) | Horario › Por día (`/?n=`) |
 | Mié y Vie 17:00 antes de Leipzig | Todos menos viajeros y los que ya dijeron «Yo iré» | `?go=lz` |
 | Día 15 / 20 / 23, 10:00 | Pedir disponibilidad / recordar / cerrar (admin) | `?go=disp` / `?go=hor` |
 
@@ -176,7 +178,7 @@ iPhone: en `sw.js` solo opciones básicas de notificación (vibrate/renotify/act
 - **Mi calendario › Mi mes:** al tocar un día de la cuadrícula se abre una ventana (`calSheet`, `ui.calPop`) con lo que toca ese día; ya no se muestra debajo. botones «Calendario | Lista» (`ui.cv`, se recuerda en el aparato). La lista es compacta (una fila por cada culto del mes con labor, también los pasados en gris; hoy con el número en dorado: día, hora, culto y labores en texto), sin detalles ni botones.
 - **Horario en celular (`horMobile`, <1024 px; en PC sigue la tabla grande):** «Organización del mes» plegada en una fila; barra «N puestos por revisar · Ver/Siguiente» (`gap-go`); dos vistas (al entrar a Horario siempre abre **Por día** en el próximo culto; en PC sigue la Tabla): **Por día** (semana con flechas `ui.hw`, 7 botones de día `ui.hd`, el culto completo agrupado por equipo, tocar un nombre abre el selector) y **Tabla** compacta (nombres abreviados con `shortNames()`, cabe sin deslizar; tocar una celda lleva a ese día).
 - «No puedo ir» y «Llego tarde» quedan siempre visibles en cada tarjeta (no esconderlos en un menú), pero como acciones discretas: fila al pie con línea fina, enlaces de texto gris con ícono (`.acts.quiet` / `.qa`), no botones grandes.
-- En PC, junto al título «Labores Berlín» del menú lateral sale la versión (`.sver`, «v17.4», toma `APPV`); es el único lugar en PC (en celular sale solo en Ajustes, `.ver`).
+- En PC, junto al título «Labores Berlín» del menú lateral sale la versión (`.sver`, «v17.5», toma `APPV`); es el único lugar en PC (en celular sale solo en Ajustes, `.ver`).
 - Espaciado en pasos de 8 px; **16 px entre contenido y botones**.
 - Una acción principal por pantalla; lo poco usado o delicado en menú ⋯ o con confirmación.
 - Estado como etiqueta (● Publicado / ● Borrador), filas que dicen cómo va («2 de 22 enviaron ›»).
@@ -211,7 +213,7 @@ La única prueba automática es `tools/test_reglas.ts` (dentro de `tools/revisar
 
 ## Pendientes
 
-- [x] `seguridad.sql` aplicado y función `push` desplegada (versión 53 en Supabase, SHA-256 `49c02d77…3578e749c1`, 8 dic 2026: arreglado «Borrar mi cuenta», que fallaba siempre). Los teléfonos y correos pasan a `private_info` la próxima vez que David abra la app.
+- [x] `seguridad.sql` aplicado y función `push` desplegada (versión 54 en Supabase, SHA-256 `33157f26…683842594`, 9 dic 2026: aviso «Aún no hay reemplazo»; la 53 arregló «Borrar mi cuenta»). Los teléfonos y correos pasan a `private_info` la próxima vez que David abra la app.
 - [x] (15 nov) Llamada de pg_cron con `timeout_milliseconds := 60000` (aplicado en Supabase y en `push.sql`): antes superaba los 5 s y no se veía la respuesta. Los resultados quedan en `net._http_response`.
 - [ ] Pendiente de seguridad: cualquier miembro todavía puede escribir horarios y avisos en el estado compartido (se puede recuperar con `app_state_history`); separarlo en tablas lo resolvería del todo.
 

@@ -133,7 +133,7 @@ const noPastor = (st: any, ids: string[]): string[] => ids.filter((i) => !((st.p
 // deno-lint-ignore no-explicit-any
 const servers = (st: any): string[] => (st.people || []).filter((x: any) => x.roles && x.roles.length).map((x: any) => x.id);
 // deno-lint-ignore no-explicit-any
-const addNotif = (st: any, to: string[], text: string) => { st.notifs = st.notifs || []; st.notifs.unshift({ id: uid(), ts: Date.now(), to, text, read: [] }); st.notifs = st.notifs.slice(0, 300); };
+const addNotif = (st: any, to: string[], text: string, extra: Record<string, unknown> = {}) => { st.notifs = st.notifs || []; st.notifs.unshift({ id: uid(), ts: Date.now(), to, text, read: [], ...extra }); st.notifs = st.notifs.slice(0, 300); };
 async function monthly() {
   const p = berlin(new Date());
   if (Number(p.hour) !== AV.hour) return { skipped: true };
@@ -354,6 +354,46 @@ async function todayReminder() {
   return { date, sent };
 }
 
+// ---- reemplazos sin resolver: el día del culto a las 18:00 (sábado 17:00, domingo 8:00) a admin y pastor ----
+// Igual que reqOpen/openReqs de app.js, solo para una fecha: puesto que existe ese día, sin nadie asignado, pedido no resuelto.
+// deno-lint-ignore no-explicit-any
+function openReqsS(st: any, date: string): any[] {
+  const as = (st.schedules?.[date.slice(0, 7)] || {})[date]; if (!as) return [];
+  const ok = alive(st);
+  // deno-lint-ignore no-explicit-any
+  const m: Record<string, any> = {};
+  for (const r of st.reqs || []) {
+    if (!r || r.date !== date || r.status === 'done' || !LBL[r.k] || !lblFor(st, date, r.k)) continue;
+    if (as[r.k] && ok.has(as[r.k])) continue; // ya hay alguien
+    if (!m[r.k] || (m[r.k].ts || 0) < (r.ts || 0)) m[r.k] = r;
+  }
+  return Object.values(m);
+}
+async function openReqReminder() {
+  const p = berlin(new Date());
+  const date = `${p.year}-${p.month}-${p.day}`;
+  const dow = new Date(date + 'T12:00:00Z').getUTCDay();
+  if (Number(p.hour) !== (dow === 0 ? 8 : dow === 6 ? 17 : 18)) return { skipped: true };
+  const st = await readState();
+  if (!st) return { error: 'sin datos' };
+  if (!(st.published && st.published[date.slice(0, 7)])) return { skipped: true, unpublished: true };
+  const open = openReqsS(st, date);
+  if (!open.length) return { ok: 'sin pendientes' };
+  const key = `sinreemp-${date}`;
+  if (!(await once(key))) return { skipped: true, already: date };
+  // deno-lint-ignore no-explicit-any
+  const to: string[] = (st.people || []).filter((x: any) => !x.deleted && ((x.admin && !x.kiosk) || x.pastor)).map((x: any) => x.id);
+  // deno-lint-ignore no-explicit-any
+  const nm = (id: string) => String(((st.people || []).find((x: any) => x.id === id) || {}).name || 'alguien').replace(/\.$/, '');
+  const parts = open.map((r) => `${lblFor(st, date, r.k)} (${nm(r.from)} no puede)`);
+  const [sn, hr] = SVC[dow];
+  const nid = uid();
+  const extra = { id: nid, date, go: { tab: 'hor', month: date.slice(0, 7), d: date, hor: true, label: 'Ver en el horario' }, ...(open.length === 1 ? { req: open[0].id } : {}) };
+  if (!(await prep(key, () => editState((s2) => addNotif(s2, to, `Aún no hay reemplazo para el culto de hoy (${sn}, ${hr}): ${parts.join(' · ')}.`, extra))))) return { error: 'sin datos' };
+  const sent = await sendTo(to, 'Aún no hay reemplazo', `Hoy, ${sn} a las ${hr}: ${parts.join(' · ')}. Toca para ver el horario.`, `/?n=${nid}`);
+  return { sent, date, open: open.length };
+}
+
 async function daily() {
   const now = new Date();
   const p = berlin(now);
@@ -507,7 +547,7 @@ Deno.serve(async (req) => {
     try { await SB.from('push_log').delete().like('day', 'rl:%').lt('sent_at', new Date(Date.now() - 864e5).toISOString()); } catch (e) { console.error('limpieza rl', e); }
     // Cada tarea por separado: si una falla, las demás siguen.
     const safe = async (f: () => Promise<unknown>) => { try { return await f(); } catch (e) { console.error(e); return { error: String(e) }; } };
-    return json({ monthly: await safe(monthly), pastor: await safe(pastorReminders), today: await safe(todayReminder), intro: await safe(introReminders), leipzig: await safe(leipzigInvite), daily: await safe(daily) });
+    return json({ monthly: await safe(monthly), pastor: await safe(pastorReminders), today: await safe(todayReminder), intro: await safe(introReminders), reemplazos: await safe(openReqReminder), leipzig: await safe(leipzigInvite), daily: await safe(daily) });
   }
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   const { data: u } = await SB.auth.getUser(token);
