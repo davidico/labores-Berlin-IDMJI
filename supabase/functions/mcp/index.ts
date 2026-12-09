@@ -110,6 +110,7 @@ function why(st: any, acc: Set<string>, p: any, s: any, date: string, as: any, s
   if (s.only && !s.only.includes(p.id)) return 'semana de Leipzig: esta parte la hace ' + s.only.map((i: string) => nm(st, i)).join(' o ');
   if (p.noSlots && p.noSlots.includes(s.k)) return 'no hace esta parte';
   if (p.introNotWith && s.tag === 'trI' && as.pul === p.introNotWith) return 'la introducción de púlpito la tiene ' + nm(st, p.introNotWith);
+  if (p.predNotWith && s.tag === 'trP' && as.predica === p.predNotWith) return 'ese día predica ' + nm(st, p.predNotWith);
   if (p.maxOne && slots.some((o) => o.k !== s.k && as[o.k] === p.id)) return 'solo hace una labor por culto';
   if (/_pred$/.test(s.k) && !roles.includes('predicacion') && predOn(st)) return 'no tiene «Interpreta predicación»';
   const av = (st.avReqs || {})[date.slice(0, 7)];

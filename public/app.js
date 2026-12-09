@@ -62,7 +62,7 @@ function combo(a,b){
 function P(id,name,sex,roles,x={}){return{id,name,sex,roles,days:[0,1,2,3,4,5,6],blocked:[],phone:'',...x}}
 function seed(){
   // Estado vacío: los datos reales llegan de Supabase al entrar (no se guardan nombres en el código público).
-  return {v:1,me:null,davidFix:1,davidFix2:1,leipFix:1,roxFix:1,ruleFix3:1,grdFix:1,lateFix:1,phoneFix:1,entFix:1,novFix:1,pubFix:1,gabyAlabUndo:1,gabyAlab:1,meets:[],leipThuRule:1,
+  return {v:1,me:null,davidFix:1,davidFix2:1,leipFix:1,roxFix:1,ruleFix3:1,ruleFix4:1,grdFix:1,lateFix:1,phoneFix:1,entFix:1,novFix:1,pubFix:1,gabyAlabUndo:1,gabyAlab:1,meets:[],leipThuRule:1,
     people:[],fixed:{},teachStart:ds(new Date()),teachings:[],trans:[],leipzig:[],schedules:{},published:{},avReqs:{},grab:{}};
 }
 let state;
@@ -197,6 +197,7 @@ function why(p,s,date,as,slots){
   if(s.only&&!s.only.includes(p.id)) return 'semana de Leipzig: esta parte la hace '+s.only.map(i=>(person(i)||{name:i}).name).join(' o ');
   if(p.noSlots&&p.noSlots.includes(s.k)) return 'no hace esta parte';
   if(p.introNotWith&&s.tag==='trI'&&as.pul===p.introNotWith) return 'la introducción de púlpito la tiene '+((person(p.introNotWith)||{}).name||'');
+  if(p.predNotWith&&s.tag==='trP'&&as.predica===p.predNotWith) return 'ese día predica '+((person(p.predNotWith)||{}).name||'');
   if(p.maxOne&&slots.some(o=>o.k!==s.k&&as[o.k]===p.id)) return 'solo hace una labor por culto';
   if(/_pred$/.test(s.k)&&!p.roles.includes('predicacion')&&predOn()) return 'no tiene «Interpreta predicación»';
   if(noAv(p,date.slice(0,7))) return 'no envió su disponibilidad de este mes';
@@ -253,7 +254,9 @@ function genOnce(ym){
       else if(fixedOn(p,dow)) v+=1500;
       if(s.prefer){const i=s.prefer.indexOf(p.id);if(i>=0)v-=(s.prefer.length-i)*500}
       if(p.pref&&p.pref[s.area]&&!p.pref[s.area].includes(dow)) v+=40;
+      // David: un día de alabanza libre para que vaya Gabriela; el viernes es el preferido (+300, menos que +500: si no hay otra persona para iniciar o finalizar, se le pone igual).
       if(p.freeAlab&&(dow===1||dow===3)) v+=60;
+      if(p.freeAlab&&dow===5) v+=300;
       if(p.predPref&&p.predPref[ym]===date&&/_pred$/.test(s.k)) v-=150;
       v+=pen(p,s,dow);return v};
     const cands=s=>state.people.filter(p=>!why(p,s,date,as,slots)).sort((a,b)=>score(a,s)-score(b,s));
@@ -332,6 +335,7 @@ function migrate(){let ch=false;
           const d=`${pd(today).getFullYear()}-${pad(mi+1)}-${pad(+m[1])}`,as=(state.schedules[d.slice(0,7)]||{})[d];
           if(as&&as.sonido==='gabriela'){as.sonido=n.to[0];notify([n.to[0]],`Corrección: el sonido del ${fmt(d)} sigue siendo tuyo. Disculpa el aviso anterior.`);notify(['gabriela'],`Corrección: el ${fmt(d)} no te toca sonido. Ese día solo vas a la alabanza.`)}}}
       state.gabyAlab=1;state.gabyAlabUndo=1;ch=true}}
+  if(!state.ruleFix4){const g=person('gabriela');if(g)g.predNotWith='david';state.ruleFix4=1;ch=true}
   if(!state.ruleFix3){const a=person('aicardo');if(a)a.days=[0];const g=person('gabriela');if(g){g.noSlots=[...new Set([...(g.noSlots||[]),'en_test','de_test'])];g.maxOne=true;g.introNotWith='david'}
     for(const ym in state.schedules)for(const d of Object.keys(state.schedules[ym]).sort())fixDate(d);state.ruleFix3=1;ch=true}
   if(!state.roxFix){const r=person('roxana');if(r){r.avoidSlots=['de_intro'];r.avoidDays=[4];r.favorSlots=['de_pred','de_test']}state.roxFix=1;ch=true}
@@ -645,7 +649,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '17.5';
+const APPV = '17.6';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -1748,7 +1752,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
     const bf=snapDays(dates);
     SB.from('members').delete().eq('person_id',v).then(()=>{},()=>{});SB.from('push_subs').delete().eq('person_id',v).then(()=>{},()=>{});
     if(PRIVTBL)SB.from('private_info').delete().eq('person_id',v).then(()=>{},()=>{});delete PRIV[v];
-    Object.assign(x,{name:'Persona eliminada',email:'',phone:'',roles:[],days:[],blocked:[],admin:false,pastor:false,leipzig:false,deleted:Date.now()});for(const f of ['photo','predPref','privacy','avoidSlots','favorSlots','avoidDays','noSlots','maxOne','introNotWith','freeAlab','pref'])delete x[f];
+    Object.assign(x,{name:'Persona eliminada',email:'',phone:'',roles:[],days:[],blocked:[],admin:false,pastor:false,leipzig:false,deleted:Date.now()});for(const f of ['photo','predPref','privacy','avoidSlots','favorSlots','avoidDays','noSlots','maxOne','introNotWith','predNotWith','freeAlab','pref'])delete x[f];
     for(const k in state.fixed||{})for(const w in state.fixed[k])if(state.fixed[k][w]===v)delete state.fixed[k][w];
     for(const d of dates){const ym=d.slice(0,7),as=state.schedules[ym][d];for(const k in as)if(as[k]===v){delete as[k];refill(ym,d,k)}}
     const n=schedDiffNotify(bf);ui.flash=`Persona quitada.${dates.length?` Sus labores de las próximas fechas se reasignaron${n?` y se avisó a ${n} ${n===1?'persona':'personas'}`:''}.`:''}`;ui.delp=null;ui.open=null;break}

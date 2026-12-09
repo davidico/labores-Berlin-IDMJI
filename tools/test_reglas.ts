@@ -55,6 +55,7 @@ function fixture(r: () => number): any {
     if (r() < 0.15) p.leipzig = true;
     if (r() < 0.1) p.noSlots = ['de_intro', 'puerta'];
     if (r() < 0.2) p.introNotWith = pick(IDS);
+    if (r() < 0.2) p.predNotWith = pick(IDS);
     return p;
   });
   const done: Record<string, boolean> = {};
