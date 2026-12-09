@@ -645,7 +645,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '17.3';
+const APPV = '17.4';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -1370,6 +1370,7 @@ function pickSheet(){const[d,k]=ui.edit.split('|');const slots=slotsAt(d),s=slot
   for(const x of state.people)if(x.roles.includes(s.role)||(s.altRole&&x.roles.includes(s.altRole))){const r=why(x,s,d,others,slots);(r?no:ok).push([x,r])}
   const it=(x,r)=>`<button class="pk ${x.id===pid?'on':''} ${r?'no':''}" data-a="assign" data-v="${esc(ui.edit)}|${esc(x.id)}"><span>${esc(x.name)}</span>${r?`<small>${esc(r)}</small>`:''}${x.id===pid?'<b>✓</b>':''}</button>`;
   return `<div class="scrim" data-a="pick-x"></div><div class="sheet" role="dialog" aria-label="Elegir persona"><div class="dayhead"><div><b>${esc(s.l)}</b><small class="info" style="display:block;margin:2px 0 0">${fmt(d)}</small></div><button class="x" data-a="pick-x" aria-label="Cerrar">✕</button></div>
+   ${(()=>{const x=person(pid);return x&&(x.blocked||[]).includes(d)?`<div class="pkfree"><span><b>${esc(x.name)}</b> marcó este día como no disponible. Si sí puede, quita la advertencia:</span><button class="btn sm" data-a="pk-free" data-v="${esc(d)}|${esc(x.id)}">Sí puede este día</button></div>`:''})()}
    <div class="pklist">${pid?`<button class="pk clear" data-a="assign" data-v="${esc(ui.edit)}|">Dejar sin asignar</button>`:''}
    <div class="pkh">Disponibles</div>${ok.map(([x])=>it(x,'')).join('')||'<div class="info">Nadie disponible.</div>'}
    ${no.length?`<div class="pkh">Con conflicto</div>${no.map(([x,r])=>it(x,r)).join('')}`:''}</div></div>`}
@@ -1724,6 +1725,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   case'regen-no':ui.regen=false;break;
   case'edit':if(v&&/^\d{4}-\d\d-\d\d/.test(v)&&svcGone(v.slice(0,10)))return;if(!p.admin)return;ui.edit=v;break;
   case'pick-x':ui.edit=null;break;
+  case'pk-free':{if(!p.admin)return;const[d,id]=v.split('|'),x=person(id);if(!x)return;x.blocked=(x.blocked||[]).filter(z=>z!==d);ui.flash=`Listo: ${x.name.replace(/\.$/,'')} sí puede el ${DOW[pd(d).getDay()].toLowerCase()} ${fmt(d).replace(/^\S+\s/,'')}.`;break}
   case'assign':{const[d,k,id]=v.split('|');const ym=d.slice(0,7);state.schedules[ym]=state.schedules[ym]||{};const as=state.schedules[ym][d]=state.schedules[ym][d]||{};const prev=as[k];if(id)as[k]=id;else delete as[k];ui.edit=null;
     // Avisar del cambio a la persona nueva y a la que salió (solo en meses publicados y fechas que no pasaron)
     if(prev!==id&&isPub(ym)&&d>=today){const s=slotOf(d,k),lbl=s?s.l:k,np0=person(id),op0=person(prev),nm=x=>x&&{...x,name:x.name.replace(/\.$/,'')},np=nm(np0),op=nm(op0),W=DOW[pd(d).getDay()].toLowerCase(),when=`el ${W} ${fmt(d).replace(/^\S+\s/,'')}`;
