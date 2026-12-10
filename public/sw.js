@@ -1,5 +1,5 @@
 // Guarda la app para que abra rápido y funcione con mala conexión.
-const CACHE = 'labores-v182';
+const CACHE = 'labores-v183';
 const SHELL = ['./', './index.html', './app.js', './go.js', './config.js', './privacy.js', './vendor/supabase-2.117.3.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './badge.png'];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
