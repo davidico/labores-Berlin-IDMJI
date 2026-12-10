@@ -14,10 +14,10 @@ App web instalable (PWA) para organizar las labores del grupo de Pistoriusstraß
 ## Cómo publicar (siempre así)
 
 1. Cambiar el código.
-2. **Subir la versión en 3 sitios** (cada publicación sube +0.1, hoy va en **17.7**):
+2. **Subir la versión en 3 sitios** (cada publicación sube +0.1, hoy va en **17.8**):
    - `public/app.js` → `const APPV = 'X.Y'`
    - `public/version.json` → `{"v":"X.Y"}`
-   - `public/sw.js` → `const CACHE = 'labores-vNN'` (+1, hoy `labores-v183`)
+   - `public/sw.js` → `const CACHE = 'labores-vNN'` (+1, hoy `labores-v184`)
 3. `bash tools/revisar.sh` (sintaxis de `app.js`, tipos de las dos funciones con `deno check` y prueba `tools/test_reglas.ts`: las reglas copiadas en `mcp` dan lo mismo que las de la app; si no hay deno, lo baja con npx). **Correrlo también antes de desplegar una función.**
 4. Probar (ver «Pruebas»).
 5. `git commit` con mensaje en español «Versión X.Y: qué cambió» y `git push origin main`. Cloudflare publica solo en 1–2 min.
@@ -78,7 +78,7 @@ tools/
 - **Actúa como David (admin)**, escribe `app_state` con control de versión (`mutate`, reintenta si hay conflicto) y manda los avisos igual que la app (aviso en la app + push). Nunca lee `private_info`.
 - **Herramientas:** `buscar_persona`, `ver_dia`, `ver_mes`, `labores_de_persona`, `candidatos_puesto`, `ver_predicaciones` (solo leer); `asignar_puesto` (pide `forzar` si `why()` da un motivo), `quitar_de_puesto`, `agregar_ensenanza`, `editar_ensenanza` (título y fichas; cierra reportes de fichas y avisa), `mover_ensenanza`, `transmision` (agregar/quitar; no rellena puestos como `fixDate`, informa los vacíos), `visita_leipzig` (crear/editar; saca a los viajeros de ese sábado), `enviar_mensaje`, `crear_reunion`. Las que avisan a gente tienen `confirmar`: sin él solo devuelven una vista previa.
 - **Reglas duplicadas:** `slotsFor`/`slotsAt`/`why`/`combo`/`svcGone` de app.js y `teachMapS`/`sendTo` de push están copiadas en `mcp`: **si cambian en la app, cambiarlas también allí** (`tools/test_reglas.ts` avisa si `why`/`slotsAt` no coinciden; la regla `freeAlab` falta a propósito).
-- **Desplegado:** versión 3 (9 dic 2026: agrega la regla `predNotWith`), SHA-256 `018fa5e3a627608574e1df4ad6c0f322ef5706a9cc1a1a1ea78ebc177782a63f`. Desplegar con `POST /v1/projects/hooqurezzjbzcgjtuqnn/functions/deploy?slug=mcp` (multipart: `metadata={"entrypoint_path":"index.ts","name":"mcp","verify_jwt":false}` + `file`). Probar desde SQL con `net.http_post` a la dirección con la clave (desde el entorno de Claude Code no se llega a `*.supabase.co`).
+- **Desplegado:** versión 4 (10 dic 2026: entrega de ofrendas y micrófonos ya no se combinan), SHA-256 `21bee0b219a3e8aa23aff21320bc578c18f65b0cc5bbd394b0d4ed52c3beead8`. Desplegar con `POST /v1/projects/hooqurezzjbzcgjtuqnn/functions/deploy?slug=mcp` (multipart: `metadata={"entrypoint_path":"index.ts","name":"mcp","verify_jwt":false}` + `file`). Probar desde SQL con `net.http_post` a la dirección con la clave (desde el entorno de Claude Code no se llega a `*.supabase.co`).
 - **Pruebas locales:** reemplazar los `npm:` por paquetes de Node, un Supabase falso y `Deno.serve` falso, transpilar con esbuild y mandar JSON-RPC (`initialize`, `tools/list`, `tools/call`).
 
 ## Modelo de datos (`state`)
@@ -124,6 +124,7 @@ tools/
 - **Puesto fijo manda:** quien tiene un puesto fijo ese día (`state.fixed`, p. ej. Carlos en la puerta los domingos) solo se pone en otro puesto si de verdad no hay nadie más (+1500 en `score`, `fixedOn`), y su día elegido de predicación no se reserva si cae en ese día.
 - **Cargo «Interpreta predicación» (`predicacion`, área trad):** en cuanto alguien lo tiene (`predOn()`), solo quienes lo tienen interpretan la predicación (`de_pred`/`en_pred`, regla en `why()`); los testimonios siguen igual. Mientras nadie lo tenga, no hay restricción. «Elegir día de predicación» (`predPick`) solo les sale a ellos. Las predicaciones se llenan antes que puerta y ofrendas (`ORDER`).
 - **Gabriela no interpreta la predicación cuando predica David** (`predNotWith:'david'`, regla en `why()` y en `mcp`: puesto `trP` y `as.predica` = esa persona; puesto por la migración `ruleFix4`). Junto con `introNotWith:'david'`, `maxOne` y `noSlots` de testimonios.
+- **Entrega de ofrendas y micrófonos no se combinan** (17.8: se quitó `ent|mic` de `ALLOWED`, en app y `mcp`).
 - **Introducción + testimonios:** la misma persona puede interpretar la introducción y los testimonios del mismo idioma (`combo`: `trI|trT`). Introducción + predicación sigue sin combinarse.
 - **Al menos una predicación al mes:** en `score`, quien todavía no interpretó ninguna predicación ese mes tiene −200, y −300 más si también tiene «Entrega de ofrendas» (prioridad).
 - **Intérpretes repartidos:** en `score`, +60 por cada día de esa semana en que ya interpretó y +80 por cada vez en el mes que ya hizo esa misma parte (intro/pred/test). Quien todavía no tuvo introducción en el mes: −150. Las introducciones se llenan antes que ofrendas y puerta (`ORDER`), así quien tiene «solo una labor por culto» (`maxOne`, p. ej. Gabriela) no queda siempre en ofrendas.
@@ -179,7 +180,7 @@ iPhone: en `sw.js` solo opciones básicas de notificación (vibrate/renotify/act
 - **Mi calendario › Mi mes:** al tocar un día de la cuadrícula se abre una ventana (`calSheet`, `ui.calPop`) con lo que toca ese día; ya no se muestra debajo. botones «Calendario | Lista» (`ui.cv`, se recuerda en el aparato). La lista es compacta (una fila por cada culto del mes con labor, también los pasados en gris; hoy con el número en dorado: día, hora, culto y labores en texto), sin detalles ni botones.
 - **Horario en celular (`horMobile`, <1024 px; en PC sigue la tabla grande):** «Organización del mes» plegada en una fila; barra «N puestos por revisar · Ver/Siguiente» (`gap-go`); dos vistas (al entrar a Horario siempre abre **Por día** en el próximo culto; en PC sigue la Tabla): **Por día** (semana con flechas `ui.hw`, 7 botones de día `ui.hd`, el culto completo agrupado por equipo, tocar un nombre abre el selector) y **Tabla** compacta (nombres abreviados con `shortNames()`, cabe sin deslizar; tocar una celda lleva a ese día).
 - «No puedo ir» y «Llego tarde» quedan siempre visibles en cada tarjeta (no esconderlos en un menú), pero como acciones discretas: fila al pie con línea fina, enlaces de texto gris con ícono (`.acts.quiet` / `.qa`), no botones grandes.
-- En PC, junto al título «Labores Berlín» del menú lateral sale la versión (`.sver`, «v17.7», toma `APPV`); es el único lugar en PC (en celular sale solo en Ajustes, `.ver`).
+- En PC, junto al título «Labores Berlín» del menú lateral sale la versión (`.sver`, «v17.8», toma `APPV`); es el único lugar en PC (en celular sale solo en Ajustes, `.ver`).
 - Espaciado en pasos de 8 px; **16 px entre contenido y botones**.
 - Una acción principal por pantalla; lo poco usado o delicado en menú ⋯ o con confirmación.
 - Estado como etiqueta (● Publicado / ● Borrador), filas que dicen cómo va («2 de 22 enviaron ›»).

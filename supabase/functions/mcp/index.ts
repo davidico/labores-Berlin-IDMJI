@@ -89,7 +89,7 @@ function slotsAt(st: any, date: string): any[] {
   if (!st.leipThuRule || !leipThu(st, date)) return a;
   return [S('predica', 'Púlpito · predicación', 'pulpito', 'pred', 'pulpito', { only: ['david', 'javier'] }), ...a.map((s) => s.k === 'pul' ? { ...s, noPastor: 0, only: ['oswaldo', 'javier', 'david'] } : s)];
 }
-const ALLOWED = new Set(['grd|trI', 'grd|trP', 'ent|trI', 'puerta|pul', 'mic|pul', 'ofr|pul', 'ofr|puerta', 'mic|puerta', 'ofr|trI', 'trP|trT', 'ent|puerta', 'ent|pul', 'ent|mic', 'pul|pul']);
+const ALLOWED = new Set(['grd|trI', 'grd|trP', 'ent|trI', 'puerta|pul', 'mic|pul', 'ofr|pul', 'ofr|puerta', 'mic|puerta', 'ofr|trI', 'trP|trT', 'ent|puerta', 'ent|pul', 'pul|pul']);
 function combo(a: any, b: any) {
   if (a.tag === 'son' || b.tag === 'son') return false;
   const k = [a.tag, b.tag].sort().join('|');
