@@ -181,7 +181,7 @@ async function monthly() {
       const av = (st.avReqs || {})[ym];
       if (!av) return;
       // deno-lint-ignore no-explicit-any
-      admins = (st.people || []).filter((x: any) => x.admin).map((x: any) => x.id);
+      admins = (st.people || []).filter((x: any) => !x.deleted && ((x.admin && !x.kiosk) || x.pastor)).map((x: any) => x.id);
       const all = servers(st), done = all.filter((i) => av.done && av.done[i]).length;
       txt = `Cerró la disponibilidad de ${mes}: ${done} de ${all.length} respondieron. Abre Horario para revisar el borrador y publicarlo.`;
       addNotif(st, admins, txt);
@@ -592,7 +592,7 @@ Deno.serve(async (req) => {
       // deno-lint-ignore no-explicit-any
       for (const f of Object.values(st.fixed || {}) as any[]) if (f && typeof f === 'object') for (const k of Object.keys(f)) if (f[k] === pid) delete f[k];
       // deno-lint-ignore no-explicit-any
-      const admins = (st.people || []).filter((x: any) => x.admin && !x.deleted && x.id !== pid).map((x: any) => x.id);
+      const admins = (st.people || []).filter((x: any) => ((x.admin && !x.kiosk) || x.pastor) && !x.deleted && x.id !== pid).map((x: any) => x.id);
       if (admins.length) addNotif(st, admins, `Una persona borró su cuenta en la app.${freed.length ? ` Quedaron labores sin asignar: ${[...new Set(freed)].sort().join(', ')}. Revisa el horario.` : ''}`);
     });
     if (!st) return json({ ok: false });
