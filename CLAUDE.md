@@ -14,10 +14,10 @@ App web instalable (PWA) para organizar las labores del grupo de Pistoriusstraß
 ## Cómo publicar (siempre así)
 
 1. Cambiar el código.
-2. **Subir la versión en 3 sitios** (cada publicación sube +0.1, hoy va en **17.9**):
+2. **Subir la versión en 3 sitios** (cada publicación sube +0.1, hoy va en **18.0**):
    - `public/app.js` → `const APPV = 'X.Y'`
    - `public/version.json` → `{"v":"X.Y"}`
-   - `public/sw.js` → `const CACHE = 'labores-vNN'` (+1, hoy `labores-v185`)
+   - `public/sw.js` → `const CACHE = 'labores-vNN'` (+1, hoy `labores-v186`)
 3. `bash tools/revisar.sh` (sintaxis de `app.js`, tipos de las dos funciones con `deno check` y prueba `tools/test_reglas.ts`: las reglas copiadas en `mcp` dan lo mismo que las de la app; si no hay deno, lo baja con npx). **Correrlo también antes de desplegar una función.**
 4. Probar (ver «Pruebas»).
 5. `git commit` con mensaje en español «Versión X.Y: qué cambió» y `git push origin main`. Cloudflare publica solo en 1–2 min.
@@ -133,6 +133,7 @@ tools/
 - **Mes por defecto** (Horario y Mi calendario, `defaultMonth`): siempre el mes actual (antes saltaba al siguiente desde el día 21).
 - **Grabaciones (`vGrab`, pestaña `grab`, `?go=grab`):** enlaces a los videos de cada culto ya pasado. Jue/Dom: «Introducción» y «Predicación» (domingo con transmisión: un solo «Culto (saludo y testimonios)»); Lun/Mié/Vie: «Alabanza»; Mar/Sáb: «Estudio bíblico» (opcional, sin «falta») (`grabSlots`). Ponen/cambian/quitan enlaces solo el admin (incl. la computadora `sonido`) (`canGrab`). **Solo las ven pastor, púlpito y admin** (`seeGrab`; los demás no tienen la pestaña ni el enlace); ven solo los cultos que tienen enlace. Enlace de Google Drive (`/file/d/<id>`) → «Ver» + «Descargar» (`uc?export=download`); otro → «Ver y descargar». Solo URLs http/https (`okUrl`). Lista por mes, 2 meses + «Ver anteriores»; los editores ven además los cultos de los últimos 21 días sin enlace. En la barra solo para la computadora de sonido; pastor/púlpito/admin en el menú ⋯, en PC en Accesos rápidos y al final de Labores («Grabaciones de los cultos»). Sin avisos al celular.
 - **«Sí puede este día» (`pk-free`, en el selector de Horario):** si la persona asignada tiene esa fecha en `blocked` (no la puede desmarcar porque el mes ya tiene horario), el admin la quita con este botón y desaparece la advertencia. Si la asignada no envió su disponibilidad del mes (`noAv`), sale en su lugar «Sí puede este mes» (`pk-av`: marca `avReqs[ym].done[id]`).
+- **Quién predica en el horario** (18.0): jue/dom, `preacherOf(d)` (el pastor de púlpito; si hay puesto `predica`, ese puesto ya sale) → fila fija «Predica» arriba del grupo Púlpito en Por día (`dayGroups`, también en domingos con transmisión y en la computadora de sonido) y «· Predica: X» en la tarjeta del día de PC (`dayCard`).
 - **El pastor recibe todos los avisos del admin** (17.9): `admins()` en app.js = admin (sin `kiosk`) + pastor; igual en `push` (cierre de disponibilidad, «borró su cuenta», «Aún no hay reemplazo»). El pastor sigue sin ver Personas.
 - **«Ver como»:** solo para mirar; las acciones que guardan están bloqueadas (`VIEWOK`).
 
@@ -181,7 +182,7 @@ iPhone: en `sw.js` solo opciones básicas de notificación (vibrate/renotify/act
 - **Mi calendario › Mi mes:** al tocar un día de la cuadrícula se abre una ventana (`calSheet`, `ui.calPop`) con lo que toca ese día; ya no se muestra debajo. botones «Calendario | Lista» (`ui.cv`, se recuerda en el aparato). La lista es compacta (una fila por cada culto del mes con labor, también los pasados en gris; hoy con el número en dorado: día, hora, culto y labores en texto), sin detalles ni botones.
 - **Horario en celular (`horMobile`, <1024 px; en PC sigue la tabla grande):** «Organización del mes» plegada en una fila; barra «N puestos por revisar · Ver/Siguiente» (`gap-go`); dos vistas (al entrar a Horario siempre abre **Por día** en el próximo culto; en PC sigue la Tabla): **Por día** (semana con flechas `ui.hw`, 7 botones de día `ui.hd`, el culto completo agrupado por equipo, tocar un nombre abre el selector) y **Tabla** compacta (nombres abreviados con `shortNames()`, cabe sin deslizar; tocar una celda lleva a ese día).
 - «No puedo ir» y «Llego tarde» quedan siempre visibles en cada tarjeta (no esconderlos en un menú), pero como acciones discretas: fila al pie con línea fina, enlaces de texto gris con ícono (`.acts.quiet` / `.qa`), no botones grandes.
-- En PC, junto al título «Labores Berlín» del menú lateral sale la versión (`.sver`, «v17.9», toma `APPV`); es el único lugar en PC (en celular sale solo en Ajustes, `.ver`).
+- En PC, junto al título «Labores Berlín» del menú lateral sale la versión (`.sver`, «v18.0», toma `APPV`); es el único lugar en PC (en celular sale solo en Ajustes, `.ver`).
 - Espaciado en pasos de 8 px; **16 px entre contenido y botones**.
 - Una acción principal por pantalla; lo poco usado o delicado en menú ⋯ o con confirmación.
 - Estado como etiqueta (● Publicado / ● Borrador), filas que dicen cómo va («2 de 22 enviaron ›»).

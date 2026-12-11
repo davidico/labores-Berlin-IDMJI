@@ -649,7 +649,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '17.9';
+const APPV = '18.0';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -1292,9 +1292,12 @@ function horMobile(p,RO,m,sched){const mes=MES[m-1],ym=ui.month;
   h+=dayGroups(d,as,sl,p,RO,gone);
   return h}
 /* Un culto agrupado por equipo con su color (Horario › Por día y portada de la computadora de sonido). */
+/* Quién predica ese jueves/domingo (puesto «predica» si existe; si no, el pastor de púlpito). */
+function preacherOf(d,as){const w=pd(d).getDay();if(!(w===4||w===0))return null;if(slotsAt(d).some(z=>z.k==='predica'))return null;
+  return state.people.find(x=>x.pastor&&!x.deleted&&(x.roles||[]).includes('pulpito'))||null}
 function dayGroups(d,as,sl,p,RO,gone){let h='';
-  for(const[ar,lbl]of AGRP){const ss=sl.filter(s=>s.area===ar);if(!ss.length)continue;
-    h+=`<div class="hgrp" style="--c:var(${AREAC[ar]})"><i></i>${lbl}</div><div class="card hrows">${ss.map(s=>{const x=person(as[s.k]),bad=x&&!RO?slotIssue(d,s,as,sl):'';
+  for(const[ar,lbl]of AGRP){const ss=sl.filter(s=>s.area===ar);const pr=ar==='pulpito'?preacherOf(d,as):null;if(!ss.length&&!pr)continue;
+    h+=`<div class="hgrp" style="--c:var(${AREAC[ar]})"><i></i>${lbl}</div><div class="card hrows">${pr?`<div class="hr"><span class="hl">Predica</span><span class="hn ${pr.id===p.id?'me':''}"><span>${esc(pr.name)}</span></span></div>`:''}${ss.map(s=>{const x=person(as[s.k]),bad=x&&!RO?slotIssue(d,s,as,sl):'';
       const lab=s.l.replace(/^(Púlpito|Ofrendas|Alemán|Inglés) · /,ar==='trad'?'$1 · ':'').replace(/^./,c=>c.toUpperCase());
       const name=x?esc(x.name):(RO?'—':esc(emptyLbl(d,s.k,'Vacío · asignar')));
       const inner=`<span class="hl">${esc(lab)}</span><span class="hn ${x?'':'e'} ${x&&x.id===p.id?'me':''}"><span>${name}${bad?`<small>${esc(bad)}</small>`:''}</span>${RO||gone?'':'<em>›</em>'}</span>`;
@@ -1313,6 +1316,7 @@ function dayCard(d,as,tm){
   let info='';
   if(w===1||w===3||w===5)info=`Preámbulo sugerido: <b>${esc(PREAMB[preamb(d)])}</b>`;
   if(w===4||w===0){const t=transOn(d);info=t?`<b>Transmisión internacional</b>${t.link?'':' · falta la información'}`:tm[d]?`Enseñanza: <b>${esc(tm[d].title)}</b>`:'Enseñanza: <b>sin asignar</b>'}
+  {const pr=preacherOf(d,as);if(pr)info+=` · Predica: <b>${esc(pr.name)}</b>`}
   const lz=leipOn(d);
   let rows='';
   for(const s of slots){
