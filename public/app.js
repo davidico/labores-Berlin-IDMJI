@@ -473,7 +473,7 @@ function fichaRows(kind,t,langs){if(!t||!langs.length)return'';return `<div clas
 function introInfo(d,ip,test=true){const x=introOf(d);
   return `<div class="tv">${ip?esc(ip.name):'Sin asignar'}</div><div class="kv"><span>Tema</span>${esc(INTROT[introTema(d)])}</div>`+
     `<div class="kv"><span>Cita bíblica</span>${x.cita?esc(x.cita):'<i>todavía no la puso</i>'}</div>`+
-    (test?`<div class="kv"><span>Testimonio</span>${x.link?xlink(x.link,'Ver el testimonio'):x.noLink?'No hay testimonio':'<i>todavía no lo puso</i>'}</div>`:'')}
+    (test?`<div class="kv"><span>Testimonio</span>${x.link?xlink(x.link,'Ver el testimonio'):x.noLink?'No hay testimonio':'<i>todavía no lo puso</i>'}</div>`+(x.tnote?`<div class="kv"><span>Nota</span>${esc(x.tnote)}</div>`:''):'')}
 // Quien da la introducción: cita (obligatoria), testimonio (opcional) y tema sugerido
 /* Recordatorio para quien da la introducción, solo el mismo día: falta la cita o el enlace del testimonio.
    El testimonio no es obligatorio: con «No tengo testimonio» deja de recordarse. */
@@ -488,9 +488,11 @@ function introNag(p){return introPend(p).slice(0,1).map(x=>{const falta=[x.cita&
 function introTodo(d){const x=introOf(d),kc='ic|'+d,kl='it|'+d;
   const cita=ui.edName===kc?`<div class="fl2" style="margin-top:8px">Cita bíblica que leerás</div>${nameEd('ic',d,x.cita||'','Por ejemplo: Juan 3:16')}`
     :ckRow(x.cita?'done':'todo','Cita bíblica que leerás',x.cita?`<div class="fv">${esc(x.cita)}</div>`:'<div class="fv empty">Falta ponerla</div>',penBtn(kc,x.cita?'Cambiar la cita':'Poner la cita'));
+  const kn='in|'+d,note=ui.edName===kn?`<div class="fl2" style="margin-top:8px">Nota del testimonio</div>${nameEd('in',d,x.tnote||'','Por ejemplo: desde el minuto 2')}`
+    :x.tnote?`<div class="tnote"><span>${esc(x.tnote)}</span><button class="linkbtn" data-a="ne-edit" data-v="${esc(kn)}">Cambiar nota</button></div>`:`<button class="linkbtn" data-a="ne-edit" data-v="${esc(kn)}">+ Agregar una nota</button>`;
   const tes=ui.edName===kl?`<div class="fl2" style="margin-top:8px">Testimonio (si tienes)</div>${linkEd('it',d,x.link,'Pega aquí el enlace del testimonio')}`
-    :ckRow(x.link?'done':x.noLink?'opt':'todo','Testimonio (si tienes)',x.link?xlink(x.link,'Ver el testimonio'):x.noLink?'<div class="fv empty">Sin testimonio</div>':'<div class="fv empty">Falta el enlace</div>',penBtn(kl,x.link?'Cambiar el enlace':'Poner el enlace'));
-  return todoBox('Tu introducción',cita+tes+`<div class="tsec"><div class="fl2">Tema sugerido</div><div class="tv">${esc(INTROT[introTema(d)])}</div></div><div class="help">Los intérpretes ven la cita y el testimonio para prepararse.</div>`)}
+    :ckRow(x.link?'done':x.noLink?'opt':'todo','Testimonio (si tienes)',(x.link?xlink(x.link,'Ver el testimonio'):x.noLink?'<div class="fv empty">Sin testimonio</div>':'<div class="fv empty">Falta el enlace</div>')+note,penBtn(kl,x.link?'Cambiar el enlace':'Poner el enlace'));
+  return todoBox('Tu introducción',cita+tes+`<div class="tsec"><div class="fl2">Tema sugerido</div><div class="tv">${esc(INTROT[introTema(d)])}</div></div><div class="help">Los intérpretes ven la cita, el testimonio y la nota para prepararse.</div>`)}
 function itemCard(d,it,tm){const w=pd(d).getDay(),dd=pd(d);const[sn,st]=SVC[w];
   const as=schedOf(d)||{},has=f=>it.slots.some(f),todo=[],info=[];
   const t=tm[d],tr=transOn(d),dday=davidDay(d);
@@ -649,7 +651,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '18.0';
+const APPV = '18.1';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -1687,7 +1689,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   case'ne-edit':ui.edName=v;render();setTimeout(()=>{const i=$('ne-in');if(i){i.focus();i.select()}},30);return;
   case'ne-x':ui.edName=null;break;
   case'ne-save':{const[kd,iv,lg]=v.split('|');let val=(($('ne-in')||{}).value||'').trim();
-    if(kd==='ic'||kd==='it'){if(kd==='it'&&val&&!/^https?:\/\//i.test(val))val='https://'+val;state.intro=state.intro||{};const x=state.intro[iv]=state.intro[iv]||{};const f=kd==='ic'?'cita':'link';if(val)x[f]=val;else delete x[f];if(!x.cita&&!x.link&&!x.noLink)delete state.intro[iv];ui.edName=null;break}
+    if(kd==='ic'||kd==='it'||kd==='in'){if(kd==='it'&&val&&!/^https?:\/\//i.test(val))val='https://'+val;if(kd==='in')val=val.replace(/\s+/g,' ').slice(0,140);state.intro=state.intro||{};const x=state.intro[iv]=state.intro[iv]||{};const f=kd==='ic'?'cita':kd==='in'?'tnote':'link';if(val)x[f]=val;else delete x[f];ui.flash=kd==='in'?(val?'Nota guardada.':'Nota quitada.'):ui.flash;if(!x.cita&&!x.link&&!x.noLink&&!x.tnote)delete state.intro[iv];ui.edName=null;break}
     if(kd==='fx'){if(val&&!/^https?:\/\//i.test(val))val='https://'+val;state.fichas=state.fichas||{};if(val)state.fichas[iv]=val;else delete state.fichas[iv];ui.edName=null;break}
     if(kd==='tl'||kd==='ll'){if(val&&!/^https?:\/\//i.test(val))val='https://'+val;const x=(kd==='tl'?state.teachings:state.leipzig).find(z=>z.id===iv),f=LINKF[lg||'de'];if(x){const before=x[f];if(val)x[f]=val;else delete x[f];if(val&&val!==before&&closeReps(kd==='tl'?'t':'l',iv,lg||'de','corrigió'))ui.flash='Enlace guardado. Se avisó a quien lo había reportado.'}ui.edName=null;break}
     if(kd==='lz'){const l=state.leipzig.find(x=>x.id===iv);if(l)l.teaching=val;ui.edName=null;break}if(!val){const i=$('ne-in');if(i){i.placeholder='El título no puede quedar vacío';i.classList.add('bad');i.focus()}return}else{const x=state.teachings.find(z=>z.id===iv);if(x&&val){x.title=val;dupFlash(iv)}}ui.edName=null;break}
