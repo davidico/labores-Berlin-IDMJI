@@ -488,10 +488,12 @@ function introNag(p){return introPend(p).slice(0,1).map(x=>{const falta=[x.cita&
 function introTodo(d){const x=introOf(d),kc='ic|'+d,kl='it|'+d;
   const cita=ui.edName===kc?`<div class="fl2" style="margin-top:8px">Cita bíblica que leerás</div>${nameEd('ic',d,x.cita||'','Por ejemplo: Juan 3:16')}`
     :ckRow(x.cita?'done':'todo','Cita bíblica que leerás',x.cita?`<div class="fv">${esc(x.cita)}</div>`:'<div class="fv empty">Falta ponerla</div>',penBtn(kc,x.cita?'Cambiar la cita':'Poner la cita'));
-  const kn='in|'+d,note=ui.edName===kn?`<div class="fl2" style="margin-top:8px">Nota del testimonio</div>${nameEd('in',d,x.tnote||'','Por ejemplo: desde el minuto 2')}`
-    :x.tnote?`<div class="tnote"><span>${esc(x.tnote)}</span><button class="linkbtn" data-a="ne-edit" data-v="${esc(kn)}">Cambiar nota</button></div>`:`<button class="linkbtn" data-a="ne-edit" data-v="${esc(kn)}">+ Agregar una nota</button>`;
-  const tes=ui.edName===kl?`<div class="fl2" style="margin-top:8px">Testimonio (si tienes)</div>${linkEd('it',d,x.link,'Pega aquí el enlace del testimonio')}`
-    :ckRow(x.link?'done':x.noLink?'opt':'todo','Testimonio (si tienes)',(x.link?xlink(x.link,'Ver el testimonio'):x.noLink?'<div class="fv empty">Sin testimonio</div>':'<div class="fv empty">Falta el enlace</div>')+note,penBtn(kl,x.link?'Cambiar el enlace':'Poner el enlace'));
+  const kn='in|'+d,spen=(k,l)=>`<button class="pen sm" data-a="ne-edit" data-v="${esc(k)}" aria-label="${esc(l)}">${PENCIL}</button>`;
+  const lnk=ui.edName===kl?linkEd('it',d,x.link,'Pega aquí el enlace del testimonio')
+    :`<div class="tlrow">${x.link?xlink(x.link,'Ver el testimonio'):x.noLink?'<span class="fv empty">Sin testimonio</span>':'<span class="fv empty">Falta el enlace</span>'}${spen(kl,x.link?'Cambiar el enlace':'Poner el enlace')}</div>`;
+  const note=ui.edName===kn?nameEd('in',d,x.tnote||'','Por ejemplo: el tercer testimonio')
+    :`<div class="tlrow tn">${x.tnote?`<span>${esc(x.tnote)}</span>`:'<span class="ph">Agregar una nota (opcional)</span>'}${spen(kn,x.tnote?'Cambiar la nota':'Agregar una nota')}</div>`;
+  const tes=ckRow(x.link?'done':x.noLink?'opt':'todo','Testimonio (si tienes)',lnk+note);
   return todoBox('Tu introducción',cita+tes+`<div class="tsec"><div class="fl2">Tema sugerido</div><div class="tv">${esc(INTROT[introTema(d)])}</div></div><div class="help">Los intérpretes ven la cita, el testimonio y la nota para prepararse.</div>`)}
 function itemCard(d,it,tm){const w=pd(d).getDay(),dd=pd(d);const[sn,st]=SVC[w];
   const as=schedOf(d)||{},has=f=>it.slots.some(f),todo=[],info=[];
@@ -651,7 +653,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '18.2';
+const APPV = '18.3';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
