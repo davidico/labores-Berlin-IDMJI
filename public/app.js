@@ -62,7 +62,7 @@ function combo(a,b){
 function P(id,name,sex,roles,x={}){return{id,name,sex,roles,days:[0,1,2,3,4,5,6],blocked:[],phone:'',...x}}
 function seed(){
   // Estado vacío: los datos reales llegan de Supabase al entrar (no se guardan nombres en el código público).
-  return {v:1,me:null,davidFix:1,davidFix2:1,leipFix:1,roxFix:1,ruleFix3:1,ruleFix4:1,grdFix:1,lateFix:1,phoneFix:1,entFix:1,novFix:1,pubFix:1,gabyAlabUndo:1,gabyAlab:1,meets:[],leipThuRule:1,
+  return {v:1,me:null,davidFix:1,davidFix2:1,leipFix:1,roxFix:1,ruleFix3:1,ruleFix4:1,grdPair:1,grdFix:1,lateFix:1,phoneFix:1,entFix:1,novFix:1,pubFix:1,gabyAlabUndo:1,gabyAlab:1,meets:[],leipThuRule:1,
     people:[],fixed:{},teachStart:ds(new Date()),teachings:[],trans:[],leipzig:[],schedules:{},published:{},avReqs:{},grab:{}};
 }
 let state;
@@ -335,6 +335,7 @@ function migrate(){let ch=false;
           const d=`${pd(today).getFullYear()}-${pad(mi+1)}-${pad(+m[1])}`,as=(state.schedules[d.slice(0,7)]||{})[d];
           if(as&&as.sonido==='gabriela'){as.sonido=n.to[0];notify([n.to[0]],`Corrección: el sonido del ${fmt(d)} sigue siendo tuyo. Disculpa el aviso anterior.`);notify(['gabriela'],`Corrección: el ${fmt(d)} no te toca sonido. Ese día solo vas a la alabanza.`)}}}
       state.gabyAlab=1;state.gabyAlabUndo=1;ch=true}}
+  if(!state.grdPair){for(const[a,b]of[['marion','denisse'],['tomasa','gabriela'],['valery','roxana']]){const x=person(a);if(x&&!x.grdSub)x.grdSub=b}state.grdPair=1;ch=true}
   if(!state.ruleFix4){const g=person('gabriela');if(g)g.predNotWith='david';state.ruleFix4=1;ch=true}
   if(!state.ruleFix3){const a=person('aicardo');if(a)a.days=[0];const g=person('gabriela');if(g){g.noSlots=[...new Set([...(g.noSlots||[]),'en_test','de_test'])];g.maxOne=true;g.introNotWith='david'}
     for(const ym in state.schedules)for(const d of Object.keys(state.schedules[ym]).sort())fixDate(d);state.ruleFix3=1;ch=true}
@@ -576,7 +577,12 @@ function outReq(d){const p=me(),as=schedOf(d);if(!as)return;
   for(const s of mine)delete as[s.k];
   if(!p.blocked.includes(d))p.blocked.push(d);
   for(const s of mine){
-    if(s.tag==='grd'){const r=forceGrd(d.slice(0,7),d,s.k,p.id);
+    if(s.tag==='grd'){const sub=grdSubFor(p,d,s);
+      if(sub!==undefined){const rid=uid(),nm=p.name.replace(/\.$/,'');state.reqs.push({id:rid,date:d,k:s.k,from:p.id,cands:sub?[sub.id]:[],declined:[],status:sub?'open':'none',grd:true,ts:Date.now()});
+        if(sub)notify([sub.id],`${nm} no puede guardar las ofrendas el ${fmt(d)}. Eres su reemplazo: ¿puedes ir? Confírmalo en la app.`,{req:rid,push:{title:'¿Puedes guardar las ofrendas?',body:`${nm} no puede el ${fmt(d)}. Eres su reemplazo: confírmalo en la app.`}});
+        notify([...svcPeople(d,z=>z.area==='ofr'||z.area==='pulpito'),...admins()].filter(i=>!sub||i!==sub.id),sub?`${nm} no puede guardar las ofrendas el ${fmt(d)}. Se le pregunta a ${sub.name} (su reemplazo) si puede ir.`:`${nm} no puede guardar las ofrendas el ${fmt(d)} y su reemplazo tampoco puede ese día. Asigna a alguien en el horario.`,{req:rid});
+        continue}
+      const r=forceGrd(d.slice(0,7),d,s.k,p.id);
       if(r){notify([r.p.id],`Ahora colaboras guardando las ofrendas el ${fmt(d)}: reemplazas a ${p.name.replace(/\.$/,'')}.${r.freed.length?' Se te liberó de: '+r.freed.map(k=>slotOf(d,k).l.toLowerCase()).join(', ')+'.':''}`);
         notify([...svcPeople(d,z=>z.area==='ofr'||z.area==='pulpito'),...admins()],`${r.p.name} reemplaza a ${p.name} guardando las ofrendas el ${fmt(d)}.`);
         state.reqs.push({id:uid(),date:d,k:s.k,from:p.id,cands:[],declined:[],status:'done',by:r.p.id,ts:Date.now()})}
@@ -589,10 +595,19 @@ function outReq(d){const p=me(),as=schedOf(d);if(!as)return;
 function accept(id){const r=state.reqs.find(x=>x.id===id),p=me();if(!r||r.status!=='open')return;
   const as=schedOf(r.date),s=slotOf(r.date,r.k),slots=slotsAt(r.date);
   if(as[r.k]){r.status='done';ui.flash='Otra persona ya tomó este puesto. Gracias.';return}
-  const no=why(p,s,r.date,as,slots);if(no){ui.flash='No puedes tomar este puesto: '+no+'.';return}
+  // Guardar ofrendas tiene prioridad: el reemplazo fijo deja las labores de ese culto que no combinan (se rellenan)
+  const freed=s.tag==='grd'?slots.filter(o=>o.k!==r.k&&as[o.k]===p.id&&(!combo(s,o)||p.maxOne)).map(o=>o.k):[];
+  const no=why(p,s,r.date,s.tag==='grd'?Object.fromEntries(Object.entries(as).filter(([k])=>!freed.includes(k))):as,slots);if(no){ui.flash='No puedes tomar este puesto: '+no+'.';return}
+  for(const f of freed)delete as[f];
   as[r.k]=p.id;r.status='done';r.by=p.id;const from=person(r.from);
+  for(const f of freed)refill(r.date.slice(0,7),r.date,f);
   notify([r.from,...svcPeople(r.date,z=>z.area===s.area||z.area==='pulpito'),...admins()],`${p.name} reemplaza a ${from?from.name:'un hermano'} el ${fmt(r.date)} (${s.l}).`);
-  ui.flash=`Gracias. Quedaste asignado el ${fmt(r.date)} en ${s.l.toLowerCase()}.`}
+  ui.flash=`Gracias. Quedaste asignado el ${fmt(r.date)} en ${s.l.toLowerCase()}.`+(freed.length?` Se te liberó de: ${freed.map(k=>slotOf(r.date,k).l.toLowerCase()).join(', ')}.`:'')}
+/* Reemplazo fijo para guardar ofrendas (p.grdSub). undefined = no tiene reemplazo fijo (se busca como antes);
+   null = lo tiene pero ese día no puede (bloqueado, sin disponibilidad…); si no, la persona. Otras labores de ese culto no cuentan: se liberan al confirmar. */
+function grdSubFor(p,d,s){const x=p.grdSub&&person(p.grdSub);if(!x||x.deleted)return undefined;
+  const as=schedOf(d)||{};if(['grd1','grd2','grd3'].some(k=>as[k]===x.id))return null;
+  return why(x,s,d,{},slotsAt(d))?null:x}
 function decline(id){const r=state.reqs.find(x=>x.id===id);if(!r)return;r.declined.push(state.me);
   if(r.cands.every(c=>r.declined.includes(c))){r.status='none';const from=person(r.from),s=slotOf(r.date,r.k);
     notify(admins(),`Nadie pudo reemplazar a ${from?from.name:'un hermano'} el ${fmt(r.date)} (${s.l}). Asigna a alguien en el horario.`)}}
@@ -653,7 +668,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '18.4';
+const APPV = '18.5';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -1763,7 +1778,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
     const bf=snapDays(dates);
     SB.from('members').delete().eq('person_id',v).then(()=>{},()=>{});SB.from('push_subs').delete().eq('person_id',v).then(()=>{},()=>{});
     if(PRIVTBL)SB.from('private_info').delete().eq('person_id',v).then(()=>{},()=>{});delete PRIV[v];
-    Object.assign(x,{name:'Persona eliminada',email:'',phone:'',roles:[],days:[],blocked:[],admin:false,pastor:false,leipzig:false,deleted:Date.now()});for(const f of ['photo','predPref','privacy','avoidSlots','favorSlots','avoidDays','noSlots','maxOne','introNotWith','predNotWith','freeAlab','pref'])delete x[f];
+    Object.assign(x,{name:'Persona eliminada',email:'',phone:'',roles:[],days:[],blocked:[],admin:false,pastor:false,leipzig:false,deleted:Date.now()});for(const f of ['photo','predPref','privacy','avoidSlots','favorSlots','avoidDays','noSlots','maxOne','introNotWith','predNotWith','grdSub','freeAlab','pref'])delete x[f];
     for(const k in state.fixed||{})for(const w in state.fixed[k])if(state.fixed[k][w]===v)delete state.fixed[k][w];
     for(const d of dates){const ym=d.slice(0,7),as=state.schedules[ym][d];for(const k in as)if(as[k]===v){delete as[k];refill(ym,d,k)}}
     const n=schedDiffNotify(bf);ui.flash=`Persona quitada.${dates.length?` Sus labores de las próximas fechas se reasignaron${n?` y se avisó a ${n} ${n===1?'persona':'personas'}`:''}.`:''}`;ui.delp=null;ui.open=null;break}
