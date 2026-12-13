@@ -258,12 +258,15 @@ function genOnce(ym){
       if(p.freeAlab&&(dow===1||dow===3)) v+=60;
       if(p.freeAlab&&dow===5) v+=300;
       if(p.predPref&&p.predPref[ym]===date&&/_pred$/.test(s.k)) v-=150;
-      v+=pen(p,s,dow);return v};
+      v+=pen(p,s,dow)+grdRank(p,s,as);return v};
     const cands=s=>state.people.filter(p=>!why(p,s,date,as,slots)).sort((a,b)=>score(a,s)-score(b,s));
     // Intérprete que eligió este día para la predicación (Mis días): se le reserva antes que cualquier otro puesto
     // (así ese día ya no queda en la puerta ni en otra labor que no se combine).
     for(const p of state.people){if(p.deleted||!p.predPref||p.predPref[ym]!==date||fixedOn(p,dow))continue;
       const s=slots.find(z=>/_pred$/.test(z.k)&&p.roles.includes(z.role)&&!as[z.k]);if(s&&!why(p,s,date,as,slots))as[s.k]=p.id}
+    // Guardar ofrendas va primero: cada principal con reemplazo fijo; si ella no puede este día, su reemplazo fijo.
+    for(const m of state.people){if(m.deleted||!m.grdSub)continue;const sub=person(m.grdSub),k=GRDK.find(x=>byK[x]&&!as[x]);if(!sub||sub.deleted||!k)continue;
+      if(GRDK.some(x=>as[x]===m.id||as[x]===sub.id))continue;if(!why(m,byK[k],date,as,slots))as[k]=m.id;else if(!why(sub,byK[k],date,as,slots))as[k]=sub.id}
     // Al azar se llena primero «inicia» o «finaliza», para que no sea siempre la misma persona la que inicia.
     const ORD=Math.random()<.5?ORDER:ORDER.map(k=>k==='pul_ini'?'pul_fin':k==='pul_fin'?'pul_ini':k);
     for(const k of ORD){const s=byK[k];if(!s)continue;
@@ -286,11 +289,14 @@ if(!Object.keys(state.schedules).length&&state.people.length){generate(defaultMo
 if(!state.entFix){let hit=false;for(const id of ['carlos','alfonso','armando']){const x=person(id);if(x)x.roles=x.roles.filter(r=>r!=='entrega')}
 for(const ym in state.schedules)for(const d in state.schedules[ym]){const as=state.schedules[ym][d];if(['carlos','alfonso','armando'].includes(as.ent)){delete as.ent;hit=true;const sl=slotsAt(d),s=sl.find(z=>z.k==='ent');const c=state.people.filter(p=>!why(p,s,d,as,sl))[0];if(c)as.ent=c.id}}
 state.entFix=1;save()}
+/* Guardar ofrendas: el reemplazo fijo (grdSub) de una principal que no está en «guardan» ese día va antes que otros reemplazos. */
+const GRDK=['grd1','grd2','grd3'];
+function grdRank(x,s,as){if(s.tag!=='grd'||!state.people.some(m=>m.grdSub===x.id&&!m.deleted&&!GRDK.some(k=>as[k]===m.id)))return 0;return -500}
 function refill(ym,date,k){const as=state.schedules[ym][date],sl=slotsAt(date),s=sl.find(z=>z.k===k);
   const pr=(s.pair||s.pairOf)?person(as[s.pair||s.pairOf]):null;
   const n=id=>Object.values(state.schedules[ym]).reduce((a,v)=>a+Object.values(v).filter(z=>z===id).length,0);
   const pf=x=>s.prefer&&s.prefer.includes(x.id)?s.prefer.indexOf(x.id)-99:0;
-  const dw=pd(date).getDay(),same=x=>s.area==='pulpito'&&sl.some(o=>o.k!==k&&o.area==='pulpito'&&as[o.k]===x.id)?500:0,sc=x=>pf(x)*1000+pen(x,s,dw)+n(x.id)*10+same(x);
+  const dw=pd(date).getDay(),same=x=>s.area==='pulpito'&&sl.some(o=>o.k!==k&&o.area==='pulpito'&&as[o.k]===x.id)?500:0,sc=x=>pf(x)*1000+pen(x,s,dw)+grdRank(x,s,as)+n(x.id)*10+same(x);
   const c=state.people.filter(x=>!why(x,s,date,as,sl)&&(!pr||pr.sex===x.sex)).sort((a,b)=>sc(a)-sc(b));
   if(c.length){as[k]=c[0].id;return true}return false}
 function fixDate(date){const ym=date.slice(0,7);const S=state.schedules[ym];if(!S||!S[date])return;const as=S[date],sl=slotsAt(date);
@@ -304,7 +310,7 @@ function fixDate(date){const ym=date.slice(0,7);const S=state.schedules[ym];if(!
 function forceGrd(ym,date,k,exclude){const as=state.schedules[ym][date],sl=slotsAt(date),s=sl.find(z=>z.k===k);
   const used=new Set(['grd1','grd2','grd3'].map(x=>as[x]).filter(Boolean));
   const clash=p=>sl.filter(o=>o.k!==k&&as[o.k]===p.id&&(!combo(s,o)||p.maxOne));
-  const c=state.people.filter(p=>!used.has(p.id)&&p.id!==exclude&&!why(p,s,date,{},sl)).sort((a,b)=>pen(a,s,0)-pen(b,s,0)||clash(a).length-clash(b).length);
+  const c=state.people.filter(p=>!used.has(p.id)&&p.id!==exclude&&!why(p,s,date,{},sl)).sort((a,b)=>pen(a,s,0)+grdRank(a,s,as)-pen(b,s,0)-grdRank(b,s,as)||clash(a).length-clash(b).length);
   const p=c[0];if(!p)return null;
   const freed=clash(p).map(o=>o.k);for(const f of freed)delete as[f];
   as[k]=p.id;for(const f of freed)refill(ym,date,f);return{p,freed}}
@@ -668,7 +674,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '18.5';
+const APPV = '18.6';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
