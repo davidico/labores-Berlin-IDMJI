@@ -95,7 +95,15 @@ function invitees(st: any, m: any): string[] {
 }
 // ---- disponibilidad del mes siguiente (día 15 se pide, día 20 se recuerda, día 23 se avisa al administrador) ----
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const AV = { send: 15, remind: 20, deadline: 22, close: 23, hour: 10 };
+const AV = { hour: 10 };
+// Fechas del pedido de disponibilidad en el mes (y, m 1-12): el plazo es el domingo que cierra la penúltima semana
+// (la semana anterior a la que tiene el último día del mes); el pedido sale 7 días antes, el recordatorio 2 días antes
+// y el aviso al admin el día siguiente. Igual que avDays() en app.js.
+function avDays(y: number, m: number) {
+  const last = new Date(Date.UTC(y, m, 0)), ld = last.getUTCDate(), wdMon = (last.getUTCDay() + 6) % 7;
+  const deadline = ld - wdMon - 1;
+  return { send: deadline - 7, remind: deadline - 2, deadline, close: deadline + 1 };
+}
 const once = async (key: string) => !(await SB.from('push_log').insert({ day: key })).error;
 // Libera una clave de push_log para que la siguiente ejecución lo reintente.
 const unlog = async (key: string) => { await SB.from('push_log').delete().eq('day', key); };
@@ -132,24 +140,27 @@ async function editState(fn: (st: any) => void) {
 const noPastor = (st: any, ids: string[]): string[] => ids.filter((i) => !((st.people || []).find((x: any) => x.id === i) || {}).pastor);
 // deno-lint-ignore no-explicit-any
 const servers = (st: any): string[] => (st.people || []).filter((x: any) => x.roles && x.roles.length).map((x: any) => x.id);
+// Quienes deben enviar su disponibilidad (los de días fijos, `avFree`, no). Igual que avServers() en app.js.
+// deno-lint-ignore no-explicit-any
+const avServers = (st: any): string[] => (st.people || []).filter((x: any) => x.roles && x.roles.length && !x.avFree && !x.deleted).map((x: any) => x.id);
 // deno-lint-ignore no-explicit-any
 const addNotif = (st: any, to: string[], text: string, extra: Record<string, unknown> = {}) => { st.notifs = st.notifs || []; st.notifs.unshift({ id: uid(), ts: Date.now(), to, text, read: [], ...extra }); st.notifs = st.notifs.slice(0, 300); };
 async function monthly() {
   const p = berlin(new Date());
   if (Number(p.hour) !== AV.hour) return { skipped: true };
-  const day = Number(p.day);
+  const day = Number(p.day), D = avDays(Number(p.year), Number(p.month));
   let y = Number(p.year), m = Number(p.month) + 1;
   if (m > 12) { m = 1; y++; }
   const ym = `${y}-${String(m).padStart(2, '0')}`, mes = MES[m - 1];
-  const deadline = `${p.year}-${p.month}-${String(AV.deadline).padStart(2, '0')}`;
-  const fmtDl = `${AV.deadline} de ${MES[Number(p.month) - 1]}`;
-  if (day === AV.send && await once(`av-send-${ym}`)) {
+  const deadline = `${p.year}-${p.month}-${String(D.deadline).padStart(2, '0')}`;
+  const fmtDl = `domingo ${D.deadline} de ${MES[Number(p.month) - 1]}`;
+  if (day === D.send && await once(`av-send-${ym}`)) {
     let to: string[] = [];
     const st = await prep(`av-send-${ym}`, () => editState((st) => {
       st.avReqs = st.avReqs || {};
       if (st.avReqs[ym]) return;
       st.avReqs[ym] = { deadline, ts: Date.now(), done: {}, auto: true };
-      to = servers(st);
+      to = avServers(st);
       const np = noPastor(st, to), ps = to.filter((i) => !np.includes(i));
       if (np.length) addNotif(st, np, `Marca los días que no puedes servir en ${mes}, antes del ${fmtDl}. Está arriba en Labores. Si no la envías, en ${mes} no se te asigna ninguna labor.`);
       if (ps.length) addNotif(st, ps, `Marca los días que no puedes servir en ${mes}, antes del ${fmtDl}. Está arriba en Labores.`);
@@ -158,12 +169,12 @@ async function monthly() {
     if (to.length) await sendTo(to, `Disponibilidad de ${mes}`, `Marca los días que no puedes antes del ${fmtDl}.`, '/?go=disp');
     return { sent: 'pedido', ym };
   }
-  if (day === AV.remind && await once(`av-remind-${ym}`)) {
+  if (day === D.remind && await once(`av-remind-${ym}`)) {
     let pend: string[] = [];
     const st = await prep(`av-remind-${ym}`, () => editState((st) => {
       const av = (st.avReqs || {})[ym];
       if (!av) return;
-      pend = servers(st).filter((i) => !(av.done && av.done[i]));
+      pend = avServers(st).filter((i) => !(av.done && av.done[i]));
       const np = noPastor(st, pend), ps = pend.filter((i) => !np.includes(i));
       if (np.length) addNotif(st, np, `Todavía falta tu disponibilidad de ${mes}. Márcala en Labores antes del ${fmtDl}. Si no la envías, en ${mes} no se te asigna ninguna labor.`);
       if (ps.length) addNotif(st, ps, `Todavía falta tu disponibilidad de ${mes}. Márcala en Labores antes del ${fmtDl}.`);
@@ -175,14 +186,14 @@ async function monthly() {
     if (psS.length) await sendTo(psS, `Falta tu disponibilidad de ${mes}`, `Márcala antes del ${fmtDl}.`, '/?go=disp');
     return { sent: 'recordatorio', ym, n: pend.length };
   }
-  if (day === AV.close && await once(`av-close-${ym}`)) {
+  if (day === D.close && await once(`av-close-${ym}`)) {
     let admins: string[] = [], txt = '';
     const st = await prep(`av-close-${ym}`, () => editState((st) => {
       const av = (st.avReqs || {})[ym];
       if (!av) return;
       // deno-lint-ignore no-explicit-any
       admins = (st.people || []).filter((x: any) => !x.deleted && ((x.admin && !x.kiosk) || x.pastor)).map((x: any) => x.id);
-      const all = servers(st), done = all.filter((i) => av.done && av.done[i]).length;
+      const all = avServers(st), done = all.filter((i) => av.done && av.done[i]).length;
       txt = `Cerró la disponibilidad de ${mes}: ${done} de ${all.length} respondieron. Abre Horario para revisar el borrador y publicarlo.`;
       addNotif(st, admins, txt);
     }));

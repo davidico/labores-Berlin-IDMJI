@@ -188,7 +188,7 @@ const fmt=s=>{const d=pd(s);return `${DOWS[d.getDay()]} ${d.getDate()} ${MESS[d.
 /* Si el admin pidió la disponibilidad del mes y la persona no la envió, ese mes no se le asigna nada (no puede ningún día).
    Los pastores son la excepción: pueden siempre. */
 /* Quien no tiene cuenta en la app (sin correo, p. ej. Marion y Tomasa) no puede enviarla: a esa persona no se le aplica. */
-const noAv=(p,ym)=>{const av=(state.avReqs||{})[ym];return !!av&&!p.pastor&&!!p.email&&!(av.done&&av.done[p.id])};
+const noAv=(p,ym)=>{const av=(state.avReqs||{})[ym];return !!av&&!p.pastor&&!p.avFree&&!!p.email&&!(av.done&&av.done[p.id])};
 function why(p,s,date,as,slots){
   if(!p.roles.includes(s.role)&&!(s.altRole&&p.roles.includes(s.altRole))) return 'no tiene esta labor';
   if(s.onlyPastor&&!p.pastor) return 'solo el pastor';
@@ -368,7 +368,7 @@ ICON.lz='<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 
 ICON.aj='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 const CALI=ICON.cal;
 const canSeeAll=p=>p.admin||p.pastor||p.roles.includes('pulpito');
-function tabsFor(p){const t=[['mis','Labores'],['cal','Mi calendario']];if(p.roles&&p.roles.length&&avPending(p).length)t.push(['disp','Mis días']);if(lzNext().length||p.admin||p.pastor)t.push(['lz','Leipzig']);
+function tabsFor(p){const t=[['mis','Labores'],['cal','Mi calendario']];if(p.roles&&p.roles.length&&!p.avFree&&avPending(p).length)t.push(['disp','Mis días']);if(lzNext().length||p.admin||p.pastor)t.push(['lz','Leipzig']);
   if(canSeeAll(p))t.push(['hor','Horario']);
   if(p.admin||p.pastor||p.roles.includes('pulpito')||p.roles.some(r=>r.startsWith('trad')))t.push(['ens','Predica\u00ADciones']);
   if(seeGrab(p))t.push(['grab','Grabaciones']);
@@ -674,7 +674,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '18.6';
+const APPV = '18.7';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -863,19 +863,22 @@ function autoDraft(){const r=realMe();if(!r||!r.admin)return;
 const isPub=ym=>!!(state.published&&state.published[ym]);
 const canSeeMonth=(p,ym)=>!!(p&&p.admin)||isPub(ym);
 const servers=()=>state.people.filter(x=>x.roles&&x.roles.length).map(x=>x.id);
+/* Quienes deben enviar su disponibilidad (los de días fijos, `avFree`, no). */
+const avServers=()=>state.people.filter(x=>x.roles&&x.roles.length&&!x.avFree&&!x.deleted).map(x=>x.id);
 function pubBar(m){if(!state.schedules[ui.month])return'';
   if(isPub(ui.month))return `<div class="info" style="margin-top:10px">Publicado: todos ven el horario de ${MES[m-1]}. <button class="btn ghost sm" data-a="unpublish">Volver a borrador</button></div>`;
   return `<div class="confirm" style="margin-top:10px"><span><b>Borrador.</b> Los hermanos todavía no ven el horario de ${MES[m-1]}. Ajusta lo que necesites y publícalo.</span><button class="btn sm" data-a="publish">Publicar horario</button></div>`}
 /* ---- pedir disponibilidad ---- */
-const AVDAY=15;
+/* Plazo de la disponibilidad del mes siguiente: domingo que cierra la penúltima semana del mes (y, m 1-12); igual que avDays() en push. */
+function avDays(y,m){const last=new Date(y,m,0,12),ld=last.getDate(),wdMon=(last.getDay()+6)%7,dl=ld-wdMon-1;return{send:dl-7,remind:dl-2,deadline:dl,close:dl+1}}
 const avOf=ym=>(state.avReqs||{})[ym];
 function avAdmin(m){const av=avOf(ui.month);const mes=MES[m-1];
-  if(!av){if(ui.avAsk){const def=(()=>{const d=pd(ui.month+'-01');d.setDate(d.getDate()-6);const t=ds(d);return t<today?today:t})();
+  if(!av){if(ui.avAsk){const def=(()=>{const d=pd(ui.month+'-01');d.setDate(0);const t=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(avDays(d.getFullYear(),d.getMonth()+1).deadline)}`;return t<today?today:t})();
       return `<div class="panel" style="margin-top:10px"><b>Pedir disponibilidad de ${mes}</b><div class="info" style="margin:4px 0 8px">A todos los que sirven les llega un aviso para marcar los días que no pueden.</div>
         <div class="inline"><label class="field" style="margin:0">Responder hasta<input id="av-deadline" type="date" min="${today}" value="${def}"></label></div>
         <div class="inline" style="margin-top:10px"><button class="btn sm" data-a="av-send">Enviar pedido</button><button class="btn ghost sm" data-a="av-x">Cancelar</button></div></div>`}
     return `<div style="margin-top:10px"><button class="btn ghost sm" data-a="av-ask">Pedir disponibilidad de ${mes}</button></div>`}
-  const all=servers(),done=all.filter(i=>av.done&&av.done[i]),pend=all.filter(i=>!(av.done&&av.done[i]));
+  const all=avServers(),done=all.filter(i=>av.done&&av.done[i]),pend=all.filter(i=>!(av.done&&av.done[i]));
   return `<div class="card" style="margin-top:10px"><div class="dayhead"><b>Disponibilidad de ${mes}</b><span class="info" style="margin:0">hasta el ${fmt(av.deadline)}</span></div>
     <div class="info" style="margin-top:4px"><b>${done.length} de ${all.length}</b> ya respondieron.</div>
     ${ui.avList?`<div class="note"><b>Faltan:</b> ${pend.map(i=>esc((person(i)||{}).name||'')).join(', ')||'nadie'}</div>`:''}
@@ -916,7 +919,7 @@ function predPick(p,ym,dates){if(predOn()&&!p.roles.includes('predicacion'))retu
   return `<label class="field" style="margin-top:12px">Fecha en que prefieres traducir la predicación <span class="info" style="display:inline;margin:0">(opcional)</span>
     <select data-c="pred-pref" data-v="${esc(ym)}"><option value="">Me da igual</option>${ok.map(d=>`<option value="${d}" ${d===cur?'selected':''}>${fmt(d)}</option>`).join('')}</select></label>
     <div class="info" style="margin-top:-6px">Si se puede, te ponemos la predicación ese día. Si no, otro día.</div>`}
-function misAv(p){if(!p.roles||!p.roles.length)return'';let h='';
+function misAv(p){if(!p.roles||!p.roles.length||p.avFree)return'';let h='';
   for(const ym of Object.keys(state.avReqs||{}).sort()){const av=avOf(ym);if(ym<today.slice(0,7)||today>av.deadline)continue;const mes=MES[+ym.slice(5,7)-1];const done=av.done&&av.done[p.id];
     if(ui.avOpen===ym){const dates=monthDates(ym),lead=(pd(dates[0]).getDay()+6)%7,n=dates.filter(d=>p.blocked.includes(d)).length;
       h+=`<div class="card" style="margin-bottom:14px"><b>Tu disponibilidad de ${mes}</b><div class="info" style="margin:4px 0 10px">Presiona los días que <b>no puedes</b> servir. Los días que dejes sin presionar quedan disponibles.</div>
@@ -1068,7 +1071,7 @@ function dkAgenda(p){const off=ui.dkWeek||0;const mon=pd(mondayOf(today));mon.se
     <div class="dkstrip">${strip}</div><div class="dkdet">${det}</div>
     <div class="dklegend"><span><i class="on"></i>Tienes labor</span><span><i class="ev"></i>Aviso o evento</span><button class="linkbtn" data-a="tab" data-v="cal">Calendario completo</button></div></section>`}
 function dkAvAdmin(p){if(!p.admin)return'';const ks=Object.keys(state.avReqs||{}).filter(k=>k>=today.slice(0,7)).sort();const ym=ks.find(k=>today<=avOf(k).deadline)||ks[ks.length-1];if(!ym)return'';
-  const av=avOf(ym),all=servers(),done=all.filter(i=>av.done&&av.done[i]),pend=all.filter(i=>!(av.done&&av.done[i])),mes=MES[+ym.slice(5,7)-1];
+  const av=avOf(ym),all=avServers(),done=all.filter(i=>av.done&&av.done[i]),pend=all.filter(i=>!(av.done&&av.done[i])),mes=MES[+ym.slice(5,7)-1];
   return `<section class="card dkcard ${pend.length&&today<=av.deadline?'dkwarn':''}"><h2>Disponibilidad de ${mes}</h2>
     <div class="dkbig"><b>${done.length} de ${all.length}</b> ya la enviaron</div><div class="info">${today<=av.deadline?'Responden hasta el '+fmt(av.deadline):'El plazo terminó el '+fmt(av.deadline)}</div>
     ${pend.length?`<div class="note"><b>Faltan:</b> ${pend.map(i=>esc((person(i)||{}).name||'')).join(', ')}</div>`:''}
@@ -1094,7 +1097,7 @@ function attnRows(p,all){const row=(a,v,t,sub,cta)=>`<button class="atn" data-a=
   for(const r of pendingFor(p))h+=row('dk-go','dk-ask',`<b>${fn(r.from)}</b> pide reemplazo el ${fmt(r.date)} · ${esc((slotOf(r.date,r.k)||{}).l||'')}`,'','Responder');
   for(const m of myMeets(p).filter(m=>!m.rsvp[p.id]))h+=row('dk-go','dk-ask',`<b>${esc(m.title)}</b> · ${fmt(m.date)}${m.time?' · '+esc(m.time):''}`,'Reunión: ¿asistes?','Responder');
   for(const x of introPend(p).slice(0,1))h+=row('next-go',x.d,'Falta la cita o el testimonio de tu introducción de hoy','','Poner');
-  for(const ym of avPending(p))if(p.roles&&p.roles.length&&!(avOf(ym).done&&avOf(ym).done[p.id]))h+=row('tab','disp',`Envía tu disponibilidad de ${MES[+ym.slice(5,7)-1]}`,`Hasta el ${fmt(avOf(ym).deadline)}`,'Marcar mis días');
+  for(const ym of avPending(p))if(p.roles&&p.roles.length&&!p.avFree&&!(avOf(ym).done&&avOf(ym).done[p.id]))h+=row('tab','disp',`Envía tu disponibilidad de ${MES[+ym.slice(5,7)-1]}`,`Hasta el ${fmt(avOf(ym).deadline)}`,'Marcar mis días');
   return h}
 function vDash(p){if(p.kiosk)return vKiosk(p);
   const h=new Date().getHours(),hi=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';const td=pd(today);
@@ -1188,7 +1191,7 @@ function misList(p){
 }
 
 /* Mis días: 1) días de la semana (fijo, todos los meses); 2) un calendario por mes para tocar las fechas en que no puedo.
-   Entre el 15 y el cierre, arriba del calendario sale el pedido del admin con «Enviar mi disponibilidad». */
+   Desde el pedido (7 días antes del plazo) hasta el cierre, arriba del calendario sale el pedido del admin con «Enviar mi disponibilidad». */
 function avPending(p){return Object.keys(state.avReqs||{}).sort().filter(ym=>{const av=avOf(ym);return ym>=today.slice(0,7)&&today<=av.deadline})}
 /* Días de la semana en que esta persona puede ser necesaria (según sus labores y las reglas de cada puesto) */
 function needDays(p){const out=new Set();
@@ -1205,7 +1208,7 @@ function vDisp(p){
   const ym=ui.dm,mes=MES[+ym.slice(5,7)-1],Mes=mes[0].toUpperCase()+mes.slice(1),y=ym.slice(0,4);
   const dates=monthDates(ym),lead=(pd(dates[0]).getDay()+6)%7,na=d=>!need.has(pd(d).getDay()),wk=d=>!na(d)&&!p.days.includes(pd(d).getDay()),nw=dates.filter(wk).length,n=dates.filter(d=>!na(d)&&(wk(d)||p.blocked.includes(d))).length;
   const lock=lk(ym);
-  const av=avOf(ym),open=!lock&&av&&today<=av.deadline&&p.roles&&p.roles.length,done=av&&av.done&&av.done[p.id];
+  const av=avOf(ym),open=!lock&&av&&today<=av.deadline&&p.roles&&p.roles.length&&!p.avFree,done=av&&av.done&&av.done[p.id];
   const req=open?(done?`<div class="avok">✓ Enviaste tu disponibilidad de ${mes}. Si cambias algo, se guarda solo.</div>`
     :`<div class="card ask" style="margin:0 0 12px"><b>Te piden tu disponibilidad de ${mes}</b><div class="info" style="margin-top:4px">Toca abajo los días que <b>no puedes</b> y después «Enviar». Antes del <b>${fmt(av.deadline)}</b>.${p.pastor?'':` <b>Si no la envías, en ${mes} no se te asigna ninguna labor.</b>`}</div></div>`):'';
   return `<h2>Mis días para servir</h2><p class="lead">El horario de cada mes se arma con esto.</p>
@@ -1226,7 +1229,7 @@ function monthPanel(p,m,RO){const ym=ui.month,mes=MES[m-1];
   const row=(k,ic,t,v)=>`<button class="mrow" data-a="mrow" data-v="${esc(k)}"><span class="mic">${ic}</span><span class="mt">${t}</span><span class="mv">${v}</span>${ARROW}</button>`;
   const ms=state.msgs.filter(x=>x.month===ym).length,mt=state.meets.filter(x=>x.date>=today).length;
   let r='';
-  if(!RO){const av=avOf(ym),all=servers();const done=av?all.filter(i=>av.done&&av.done[i]).length:0;
+  if(!RO){const av=avOf(ym),all=avServers();const done=av?all.filter(i=>av.done&&av.done[i]).length:0;
     const no=state.people.filter(x=>x.roles&&x.roles.length&&x.blocked.some(d=>d.slice(0,7)===ym)).length;
     r+=row('av',MI.av,'Disponibilidad',av?`<b>${done} de ${all.length}</b> enviaron`:'Sin pedir');
     r+=row('no',MI.no,'Quién no puede',no?`<b>${no}</b> ${no===1?'persona':'personas'}`:'Nadie');}
@@ -1580,7 +1583,7 @@ function vPer(){
       <div class="inline" style="margin-bottom:10px"><label class="field" style="margin:0">Sexo<select id="ps-${x.id}" data-c="p-sex" data-v="${esc(x.id)}"><option value="M" ${x.sex==='M'?'selected':''}>Hombre</option><option value="F" ${x.sex==='F'?'selected':''}>Mujer</option></select></label>
       <label class="field" style="margin:0">Teléfono<input id="pb-${x.id}" type="tel" inputmode="tel" placeholder="+49 …" value="${esc(x.phone||'')}" data-c="p-phone" data-v="${esc(x.id)}"></label></div>
       <div class="info">Labores</div><div class="checks">${Object.entries(ROLES).map(([r,l])=>`<label><input type="checkbox" id="pr-${x.id}-${r}" data-c="p-role" data-v="${esc(x.id)}|${esc(r)}" ${x.roles.includes(r)?'checked':''}>${l}</label>`).join('')}</div>
-      <div class="info">Permisos</div><div class="checks">${[['admin','Administrador'],['pastor','Pastor'],['leipzig','Viaja a Leipzig'],['freeAlab','Un día de alabanza libre por semana']].map(([f,l])=>`<label><input type="checkbox" id="pf-${x.id}-${f}" data-c="p-flag" data-v="${esc(x.id)}|${esc(f)}" ${x[f]?'checked':''}>${l}</label>`).join('')}</div>
+      <div class="info">Permisos</div><div class="checks">${[['admin','Administrador'],['pastor','Pastor'],['leipzig','Viaja a Leipzig'],['freeAlab','Un día de alabanza libre por semana'],['avFree','No envía disponibilidad (días fijos)']].map(([f,l])=>`<label><input type="checkbox" id="pf-${x.id}-${f}" data-c="p-flag" data-v="${esc(x.id)}|${esc(f)}" ${x[f]?'checked':''}>${l}</label>`).join('')}</div>
       <div class="inline" style="margin-bottom:10px">${x.id!==state.me?`<button class="btn ghost sm" data-a="viewas" data-v="${esc(x.id)}">Ver la app como ${esc(x.name.split(' ')[0])}</button>`:''}</div>
       ${ui.delp===x.id?`<div class="confirm">¿Quitar a ${esc(x.name)}? Sale de sus próximas labores (se reasignan y se avisa a quien entra) y se borran sus datos. <button class="btn warnb sm" data-a="delp-yes" data-v="${esc(x.id)}">Sí, quitar</button><button class="btn ghost sm" data-a="delp-no">Cancelar</button></div>`:`<button class="btn ghost sm" data-a="delp" data-v="${esc(x.id)}" ${x.id===state.me?'disabled':''}>Quitar persona</button>`}
       </div>`}
@@ -1696,7 +1699,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   case'av-ask':ui.avAsk=true;break;
   case'av-x':ui.avAsk=false;break;
   case'av-send':{const dl=($('av-deadline').value||'').trim();if(!dl)return;state.avReqs=state.avReqs||{};state.avReqs[ui.month]={deadline:dl,ts:Date.now(),done:{}};ui.avAsk=false;const mes=MES[+ui.month.slice(5,7)-1];
-    const n=notify(servers(),`Marca los días que no puedes servir en ${mes}, antes del ${fmt(dl)}. Está arriba en Labores.`,{push:{title:`Disponibilidad de ${mes}`,body:`Marca los días que no puedes antes del ${fmt(dl)}.`}});ui.flash=`Pedido de disponibilidad enviado a ${n} ${n===1?'persona':'personas'}.`;break}
+    const n=notify(avServers(),`Marca los días que no puedes servir en ${mes}, antes del ${fmt(dl)}. Está arriba en Labores.`,{push:{title:`Disponibilidad de ${mes}`,body:`Marca los días que no puedes antes del ${fmt(dl)}.`}});ui.flash=`Pedido de disponibilidad enviado a ${n} ${n===1?'persona':'personas'}.`;break}
   case'av-list':ui.avList=!ui.avList;break;
   case'av-all':ui.avAll=!ui.avAll;break;
   case'f-done':{const[kd,iv]=v.split('|');const x=(kd==='l'?state.leipzig:state.teachings).find(z=>z.id===iv);if(x){x.done=!x.done;ui.flash=x.done?'Marcada como lista.':'Desmarcada.'}break}
@@ -1749,7 +1752,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   case'cal-get':ui.calErr='';SB.functions.invoke('push',{body:{mode:'caltoken'}}).then(r=>{if(r.error||!r.data||!r.data.me)ui.calErr='No se pudo crear el enlace. Inténtalo de nuevo.';else ui.cal=r.data;render()}).catch(()=>{ui.calErr='No se pudo crear el enlace. Revisa tu conexión.';render()});return;
   case'cal-copy':try{navigator.clipboard.writeText(v).then(()=>{ui.calCopied=v;render()})}catch(e){prompt('Copia este enlace:',v)}return;
   case'av-mode':ui.avMode=v;break;
-  case'av-remind':{if(v)ui.month=v;const av=avOf(ui.month);if(!av)break;const mes=MES[+ui.month.slice(5,7)-1];const pend=servers().filter(i=>!(av.done&&av.done[i]));
+  case'av-remind':{if(v)ui.month=v;const av=avOf(ui.month);if(!av)break;const mes=MES[+ui.month.slice(5,7)-1];const pend=avServers().filter(i=>!(av.done&&av.done[i]));
     notify(pend,`Todavía falta tu disponibilidad de ${mes}. Márcala en Labores antes del ${fmt(av.deadline)}.`,{push:{title:`Falta tu disponibilidad de ${mes}`,body:`Márcala antes del ${fmt(av.deadline)}.`}});ui.toast=`Recordatorio enviado a ${pend.length} ${pend.length===1?'persona':'personas'}.`;break}
   case'av-open':ui.dm=v;ui.tab='disp';ui.avOpen=null;scrollTo(0,0);break;
   case'dm':{const[y,m]=(ui.dm||today.slice(0,7)).split('-').map(Number);const d=new Date(y,m-1+(+v),1);const nx=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;if(nx>=today.slice(0,7))ui.dm=nx;break}
