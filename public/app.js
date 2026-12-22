@@ -50,7 +50,7 @@ function leipThu(date){const d=pd(date);if(d.getDay()!==4)return false;const sat
 // Orden: saludo y preámbulo (intérprete) → video de la transmisión → testimonios y despedida (intérprete). No hay puesto de predicación.
 function slotsAt(date){const a0=slotsFor(pd(date).getDay()),a=pd(date).getDay()===0&&(state.trans||[]).some(t=>t.date===date)?a0.filter(s=>s.k!=='pul'&&!/_pred$/.test(s.k)).map(s=>/_intro$/.test(s.k)?{...s,l:(s.lang==='de'?'Alemán':'Inglés')+' · saludo y preámbulo'}:/_test$/.test(s.k)?{...s,l:(s.lang==='de'?'Alemán':'Inglés')+' · testimonios y despedida'}:s):a0;if(!state.leipThuRule||!leipThu(date))return a;
   return [S('predica','Púlpito · predicación','pulpito','pred','pulpito',{only:['david','javier'],prefer:['david']}),...a.map(s=>s.k==='pul'?{...s,noPastor:0,only:['oswaldo','javier','david'],prefer:['oswaldo','javier']}:s)]}
-function pen(p,s,dow){let v=0;if(s.altRole&&!p.roles.includes(s.role))v+=800;if(p.avoidSlots&&p.avoidSlots.includes(s.k))v+=300;if(p.avoidDays&&p.avoidDays.includes(dow))v+=300;if(p.favorSlots&&p.favorSlots.includes(s.k))v-=100;return v}
+function pen(p,s,dow){let v=0;if(s.onlyPastor&&!p.pastor)v+=2000;/* martes: va el pastor; otro de púlpito solo si el pastor no puede */if(s.altRole&&!p.roles.includes(s.role))v+=800;if(p.avoidSlots&&p.avoidSlots.includes(s.k))v+=300;if(p.avoidDays&&p.avoidDays.includes(dow))v+=300;if(p.favorSlots&&p.favorSlots.includes(s.k))v-=100;return v}
 function combo(a,b){
   if(a.tag==='son'||b.tag==='son') return false;
   const k=[a.tag,b.tag].sort().join('|');
@@ -191,7 +191,6 @@ const fmt=s=>{const d=pd(s);return `${DOWS[d.getDay()]} ${d.getDate()} ${MESS[d.
 const noAv=(p,ym)=>{const av=(state.avReqs||{})[ym];return !!av&&!p.pastor&&!p.avFree&&!!p.email&&!(av.done&&av.done[p.id])};
 function why(p,s,date,as,slots){
   if(!p.roles.includes(s.role)&&!(s.altRole&&p.roles.includes(s.altRole))) return 'no tiene esta labor';
-  if(s.onlyPastor&&!p.pastor) return 'solo el pastor';
   if(s.noPastor&&p.pastor) return 'el pastor no hace esta parte';
   if(s.excl&&s.excl.includes(p.id)) return 'no va en la puerta este día';
   if(s.only&&!s.only.includes(p.id)) return 'semana de Leipzig: esta parte la hace '+s.only.map(i=>(person(i)||{name:i}).name).join(' o ');
@@ -674,7 +673,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '18.8';
+const APPV = '18.9';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}

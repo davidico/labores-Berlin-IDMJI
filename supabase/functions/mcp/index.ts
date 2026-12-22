@@ -104,7 +104,6 @@ const predOn = (st: any) => (st.people || []).some((x: any) => !x.deleted && (x.
 function why(st: any, acc: Set<string>, p: any, s: any, date: string, as: any, slots: any[]) {
   const roles = p.roles || [];
   if (!roles.includes(s.role) && !(s.altRole && roles.includes(s.altRole))) return 'no tiene esta labor';
-  if (s.onlyPastor && !p.pastor) return 'solo el pastor';
   if (s.noPastor && p.pastor) return 'el pastor no hace esta parte';
   if (s.excl && s.excl.includes(p.id)) return 'no va en la puerta este día';
   if (s.only && !s.only.includes(p.id)) return 'semana de Leipzig: esta parte la hace ' + s.only.map((i: string) => nm(st, i)).join(' o ');
