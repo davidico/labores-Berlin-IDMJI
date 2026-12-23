@@ -67,7 +67,7 @@ function lblFor(st: any, date: string, k: string): string {
 const LBL: Record<string, string> = {
   pul: 'Púlpito', pul_ini: 'Púlpito (inicia)', pul_fin: 'Púlpito (finaliza)', predica: 'Predicación',
   sonido: 'Sonido', puerta: 'Puerta',
-  de_intro: 'Alemán · introducción', de_pred: 'Alemán · predicación', de_test: 'Alemán · testimonios',
+  de_intro: 'Alemán · introducción', de_pred: 'Alemán · predicación', de_test: 'Alemán · testimonios', de_eb: 'Alemán · estudio bíblico',
   en_intro: 'Inglés · introducción', en_pred: 'Inglés · predicación', en_test: 'Inglés · testimonios',
   ofr1: 'Recoger ofrendas', ofr2: 'Recoger ofrendas', ofr3: 'Recoger ofrendas', ofr4: 'Recoger ofrendas',
   ent: 'Entrega de ofrendas', mic1: 'Micrófonos', mic2: 'Micrófonos',

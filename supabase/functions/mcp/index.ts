@@ -66,8 +66,8 @@ const S = (k: string, l: string, role: string, tag: string, area: string, x: any
 function slotsFor(dow: number): any[] {
   const son = S('sonido', 'Sonido', 'sonido', 'son', 'sonido'), puer = S('puerta', 'Puerta', 'puerta', 'puerta', 'puerta');
   if (dow === 1 || dow === 3 || dow === 5) return [S('pul_ini', 'Púlpito · inicia', 'pulpito', 'pul', 'pulpito'), S('pul_fin', 'Púlpito · finaliza', 'pulpito', 'pul', 'pulpito'), son, puer];
-  if (dow === 2) return [S('pul', 'Púlpito · inicia y finaliza', 'pulpito', 'pul', 'pulpito', { onlyPastor: 1 }), son, S('puerta', 'Puerta', 'puerta', 'puerta', 'puerta', { excl: ['david', 'oswaldo'] })];
-  if (dow === 6) return [S('pul', 'Púlpito · inicia y finaliza', 'pulpito', 'pul', 'pulpito', { noPastor: 1 }), son, puer];
+  if (dow === 2) return [S('pul', 'Púlpito · inicia y finaliza', 'pulpito', 'pul', 'pulpito', { onlyPastor: 1 }), son, S('puerta', 'Puerta', 'puerta', 'puerta', 'puerta', { excl: ['david', 'oswaldo'] }), S('de_eb', 'Alemán · estudio bíblico', 'trad_de', 'trE', 'trad', { lang: 'de' })];
+  if (dow === 6) return [S('pul', 'Púlpito · inicia y finaliza', 'pulpito', 'pul', 'pulpito', { noPastor: 1 }), son, puer, S('de_eb', 'Alemán · estudio bíblico', 'trad_de', 'trE', 'trad', { lang: 'de' })];
   const a = [S('pul', 'Púlpito · introducción', 'pulpito', 'pul', 'pulpito', { noPastor: 1 }), son, puer,
     S('de_intro', 'Alemán · introducción', 'trad_de', 'trI', 'trad', { lang: 'de' }), S('de_pred', 'Alemán · predicación', 'trad_de', 'trP', 'trad', { lang: 'de' }), S('de_test', 'Alemán · testimonios', 'trad_de', 'trT', 'trad', { lang: 'de' })];
   if (dow === 0) a.push(S('en_intro', 'Inglés · introducción', 'trad_en', 'trI', 'trad', { lang: 'en' }), S('en_pred', 'Inglés · predicación', 'trad_en', 'trP', 'trad', { lang: 'en' }), S('en_test', 'Inglés · testimonios', 'trad_en', 'trT', 'trad', { lang: 'en' }));

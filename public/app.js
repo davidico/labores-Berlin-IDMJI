@@ -27,8 +27,8 @@ function slotsFor(dow){
   const son=S('sonido','Sonido','sonido','son','sonido');
   const puer=S('puerta','Puerta','puerta','puerta','puerta');
   if(dow===1||dow===3||dow===5) return [S('pul_ini','Púlpito · inicia','pulpito','pul','pulpito'),S('pul_fin','Púlpito · finaliza','pulpito','pul','pulpito'),son,puer];
-  if(dow===2) return [S('pul','Púlpito · inicia y finaliza','pulpito','pul','pulpito',{onlyPastor:1}),son,S('puerta','Puerta','puerta','puerta','puerta',{excl:['david','oswaldo']})];
-  if(dow===6) return [S('pul','Púlpito · inicia y finaliza','pulpito','pul','pulpito',{noPastor:1}),son,puer];
+  if(dow===2) return [S('pul','Púlpito · inicia y finaliza','pulpito','pul','pulpito',{onlyPastor:1}),son,S('puerta','Puerta','puerta','puerta','puerta',{excl:['david','oswaldo']}),S('de_eb','Alemán · estudio bíblico','trad_de','trE','trad',{lang:'de'})];
+  if(dow===6) return [S('pul','Púlpito · inicia y finaliza','pulpito','pul','pulpito',{noPastor:1}),son,puer,S('de_eb','Alemán · estudio bíblico','trad_de','trE','trad',{lang:'de'})];
   const a=[S('pul','Púlpito · introducción','pulpito','pul','pulpito',{noPastor:1}),son,dow===4?S('puerta','Puerta','puerta','puerta','puerta',{prefer:['carlos','miguel','oswaldo','david']}):puer,
     S('de_intro','Alemán · introducción','trad_de','trI','trad',{lang:'de'}),
     S('de_pred','Alemán · predicación','trad_de','trP','trad',{lang:'de'}),
@@ -44,7 +44,7 @@ function slotsFor(dow){
   a.push(S('ent','Entrega de ofrendas','entrega','ent','ofr'));
   return a;
 }
-const ORDER=['predica','pul','pul_ini','pul_fin','sonido','de_pred','de_test','en_pred','en_test','de_intro','en_intro','grd1','grd2','grd3','puerta','ofr1','ofr3','mic1','mic2','ent'];
+const ORDER=['predica','pul','pul_ini','pul_fin','sonido','de_eb','de_pred','de_test','en_pred','en_test','de_intro','en_intro','grd1','grd2','grd3','puerta','ofr1','ofr3','mic1','mic2','ent'];
 function leipThu(date){const d=pd(date);if(d.getDay()!==4)return false;const sat=ds(new Date(d.getTime()+2*864e5));return state.leipzig.some(l=>l.date===sat)}
 // Domingo con transmisión: no hay introducción (no existe el puesto `pul`); en el púlpito trabaja solo quien predica (el pastor), que da el saludo y el preámbulo.
 // Orden: saludo y preámbulo (intérprete) → video de la transmisión → testimonios y despedida (intérprete). No hay puesto de predicación.
@@ -673,7 +673,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '18.9';
+const APPV = '19.0';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -1366,7 +1366,7 @@ const GRIDS=[
  {area:'pulpito',title:'Púlpito',cols:DCOLS.map(w=>[w,[1,3,5].includes(w)?['pul_ini','pul_fin']:w===4?['pul','predica']:['pul'],[1,3,5].includes(w)?'Inicia / finaliza':(w===2||w===6)?'Inicia y finaliza':'Introducción'])},
  {area:'puerta',title:'Puerta',cols:DCOLS.map(w=>[w,['puerta']])},
  {area:'sonido',title:'Equipo de sonido',cols:DCOLS.map(w=>[w,['sonido']])},
- {area:'trad',role:'trad_de',title:'Interpretación alemán',cols:[4,0].flatMap(w=>[['de_intro','Introducción'],['de_pred','Predicación'],['de_test','Testimonios']].map(([k,l])=>[w,[k],l]))},
+ {area:'trad',role:'trad_de',title:'Interpretación alemán',cols:[2,4,6,0].flatMap(w=>(w===2||w===6?[['de_eb','Estudio']]:[['de_intro','Introducción'],['de_pred','Predicación'],['de_test','Testimonios']]).map(([k,l])=>[w,[k],l]))},
  {area:'trad',role:'trad_en',title:'Interpretación inglés',cols:[['en_intro','Introducción'],['en_pred','Predicación'],['en_test','Testimonios']].map(([k,l])=>[0,[k],l])},
  // En pantalla, ofrendas y micrófonos van por separado (en el PDF siguen juntos)
  {area:'ofr',wide:true,title:'Ofrendas',cols:[[4,['ofr1','ofr2'],'Recogen'],[4,['ent'],'Entrega'],[4,['grd1','grd2','grd3'],'Guardan'],[0,['ofr1','ofr2','ofr3','ofr4'],'Recogen'],[0,['ent'],'Entrega'],[0,['grd1','grd2','grd3'],'Guardan']]},
@@ -1447,8 +1447,8 @@ function buildPdf(ym){
   base.styles={...base.styles,fontSize:7.2,cellPadding:0.7};
   const parts=['Introducción','Predicación','Testimonios'];
   title('Interpretación alemán',20);
-  doc.autoTable({...base,startY:22,head:[[{content:'Fecha',rowSpan:2},{content:'Jueves',colSpan:3},{content:'Domingo',colSpan:3}],[...parts,...parts]],
-    body:rows.map(([lab,l])=>{const t=dayIn(l,4),s=dayIn(l,0);return[lab,g(t,'de_intro'),g(t,'de_pred'),g(t,'de_test'),g(s,'de_intro'),g(s,'de_pred'),g(s,'de_test')]}),columnStyles:wkCol});
+  doc.autoTable({...base,startY:22,head:[[{content:'Fecha',rowSpan:2},{content:'Martes',rowSpan:2},{content:'Jueves',colSpan:3},{content:'Sábado',rowSpan:2},{content:'Domingo',colSpan:3}],[...parts,...parts]],
+    body:rows.map(([lab,l])=>{const m=dayIn(l,2),t=dayIn(l,4),a=dayIn(l,6),s=dayIn(l,0);return[lab,g(m,'de_eb'),g(t,'de_intro'),g(t,'de_pred'),g(t,'de_test'),g(a,'de_eb'),g(s,'de_intro'),g(s,'de_pred'),g(s,'de_test')]}),columnStyles:wkCol});
   let yy=next();title('Interpretación inglés',yy);
   doc.autoTable({...base,startY:yy+2,head:[[{content:'Fecha',rowSpan:2},{content:'Domingo',colSpan:3}],parts],
     body:rows.map(([lab,l])=>{const s=dayIn(l,0);return[lab,g(s,'en_intro'),g(s,'en_pred'),g(s,'en_test')]}),columnStyles:wkCol});
