@@ -225,6 +225,7 @@ La única prueba automática es `tools/test_reglas.ts` (dentro de `tools/revisar
 - [x] (15 nov) Llamada de pg_cron con `timeout_milliseconds := 60000` (aplicado en Supabase y en `push.sql`): antes superaba los 5 s y no se veía la respuesta. Los resultados quedan en `net._http_response`.
 - [ ] Pendiente de seguridad: cualquier miembro todavía puede escribir horarios y avisos en el estado compartido (se puede recuperar con `app_state_history`); separarlo en tablas lo resolvería del todo.
 
+- [ ] **Desplegar `mcp`**: el repo ya no tiene la regla «solo el pastor» del martes (18.9), pero lo desplegado (versión 5) todavía sí; falta desplegarlo cuando haya un token de Supabase nuevo (el del entorno venció el 22 dic).
 - [ ] Borrar el proyecto viejo de Cloudflare `labores-berlin-idmji` (fin de noviembre). Después, borrar `public/go.js`, su `<script>` en `index.html` y su entrada en `SHELL` de `sw.js`.
 - [ ] Quitar el nombre de la iglesia del documento VVT.
 - [ ] Ver quién no activó notificaciones.
