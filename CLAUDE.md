@@ -78,7 +78,7 @@ tools/
 - **Actúa como David (admin)**, escribe `app_state` con control de versión (`mutate`, reintenta si hay conflicto) y manda los avisos igual que la app (aviso en la app + push). Nunca lee `private_info`.
 - **Herramientas:** `buscar_persona`, `ver_dia`, `ver_mes`, `labores_de_persona`, `candidatos_puesto`, `ver_predicaciones` (solo leer); `asignar_puesto` (pide `forzar` si `why()` da un motivo), `quitar_de_puesto`, `agregar_ensenanza`, `editar_ensenanza` (título y fichas; cierra reportes de fichas y avisa), `mover_ensenanza`, `transmision` (agregar/quitar; no rellena puestos como `fixDate`, informa los vacíos), `visita_leipzig` (crear/editar; saca a los viajeros de ese sábado), `enviar_mensaje`, `crear_reunion`. Las que avisan a gente tienen `confirmar`: sin él solo devuelven una vista previa.
 - **Reglas duplicadas:** `slotsFor`/`slotsAt`/`why`/`combo`/`svcGone` de app.js y `teachMapS`/`sendTo` de push están copiadas en `mcp`: **si cambian en la app, cambiarlas también allí** (`tools/test_reglas.ts` avisa si `why`/`slotsAt` no coinciden; la regla `freeAlab` falta a propósito).
-- **Desplegado:** versión 5 (20 dic 2026: `avFree` no bloquea por disponibilidad), SHA-256 `57d8857e7ae410531cb58f36429edd92d44f455d3880eb21a3165d9132ef9e7d`. Desplegar con `POST /v1/projects/hooqurezzjbzcgjtuqnn/functions/deploy?slug=mcp` (multipart: `metadata={"entrypoint_path":"index.ts","name":"mcp","verify_jwt":false}` + `file`). Probar desde SQL con `net.http_post` a la dirección con la clave (desde el entorno de Claude Code no se llega a `*.supabase.co`).
+- **Desplegado:** versión 6 (23 dic 2026: martes sin «solo el pastor», puesto `de_eb`), SHA-256 `6d8270dcbcc4a064632cd6e9d7777e088411b7163f617e3dd86e14d3b7103b36`. Desplegar con `POST /v1/projects/hooqurezzjbzcgjtuqnn/functions/deploy?slug=mcp` (multipart: `metadata={"entrypoint_path":"index.ts","name":"mcp","verify_jwt":false}` + `file`). Probar desde SQL con `net.http_post` a la dirección con la clave (desde el entorno de Claude Code no se llega a `*.supabase.co`).
 - **Pruebas locales:** reemplazar los `npm:` por paquetes de Node, un Supabase falso y `Deno.serve` falso, transpilar con esbuild y mandar JSON-RPC (`initialize`, `tools/list`, `tools/call`).
 
 ## Modelo de datos (`state`)
@@ -222,11 +222,10 @@ La única prueba automática es `tools/test_reglas.ts` (dentro de `tools/revisar
 
 ## Pendientes
 
-- [x] `seguridad.sql` aplicado y función `push` desplegada (versión 57 en Supabase, SHA-256 `3a58b29c…9142311`, 20 dic 2026: plazo de disponibilidad en la penúltima semana y `avFree`; antes versión 55, 10 dic 2026: el pastor recibe los avisos de admin; la 54 agregó «Aún no hay reemplazo»). Los teléfonos y correos pasan a `private_info` la próxima vez que David abra la app.
+- [x] `seguridad.sql` aplicado y función `push` desplegada (versión 58 en Supabase, SHA-256 `d7bd1e4f…7f41030b`, 23 dic 2026: etiqueta `de_eb`; la 57, 20 dic 2026: plazo de disponibilidad en la penúltima semana y `avFree`; antes versión 55, 10 dic 2026: el pastor recibe los avisos de admin; la 54 agregó «Aún no hay reemplazo»). Los teléfonos y correos pasan a `private_info` la próxima vez que David abra la app.
 - [x] (15 nov) Llamada de pg_cron con `timeout_milliseconds := 60000` (aplicado en Supabase y en `push.sql`): antes superaba los 5 s y no se veía la respuesta. Los resultados quedan en `net._http_response`.
 - [ ] Pendiente de seguridad: cualquier miembro todavía puede escribir horarios y avisos en el estado compartido (se puede recuperar con `app_state_history`); separarlo en tablas lo resolvería del todo.
 
-- [ ] **Desplegar `mcp` y `push`** (token vencido el 22 dic): `mcp` sin la regla «solo el pastor» del martes (18.9) y con el puesto `de_eb` (19.0); `push` con la etiqueta `de_eb` en `LBL` (sin desplegar, los avisos dicen «de_eb» en vez de «Alemán · estudio bíblico» y «Aún no hay reemplazo» lo salta). Después actualizar las SHA-256., pero lo desplegado (versión 5) todavía sí; falta desplegarlo cuando haya un token de Supabase nuevo (el del entorno venció el 22 dic).
 - [ ] Borrar el proyecto viejo de Cloudflare `labores-berlin-idmji` (fin de noviembre). Después, borrar `public/go.js`, su `<script>` en `index.html` y su entrada en `SHELL` de `sw.js`.
 - [ ] Quitar el nombre de la iglesia del documento VVT.
 - [ ] Ver quién no activó notificaciones.
