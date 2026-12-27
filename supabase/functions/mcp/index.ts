@@ -93,7 +93,7 @@ const ALLOWED = new Set(['grd|trI', 'grd|trP', 'ent|trI', 'puerta|pul', 'mic|pul
 function combo(a: any, b: any) {
   if (a.tag === 'son' || b.tag === 'son') return false;
   const k = [a.tag, b.tag].sort().join('|');
-  if (k === 'trP|trT' || k === 'trI|trT') return a.lang === b.lang;
+  if (k === 'trP|trT' || k === 'trI|trT' || k === 'trI|trP') return a.lang === b.lang;
   return ALLOWED.has(k);
 }
 const person = (st: any, id: string) => (st.people || []).find((x: any) => x.id === id);
