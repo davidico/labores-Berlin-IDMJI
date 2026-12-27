@@ -674,7 +674,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '19.2';
+const APPV = '19.3';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -742,7 +742,16 @@ const introOf=d=>(state.intro||{})[d]||{};
 /* El testimonio puede ser un enlace o un texto escrito/dictado (19.2): se guarda en x.link */
 const isUrlT=v=>/^(https?:\/\/|www\.)\S+$/i.test(v||'')||/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v||'');
 const tesView=v=>isUrlT(v)?xlink(v,'Ver el testimonio'):`<span class="ttxt">${esc(v)}</span>`;
-function tesEd(id,val){const k='it|'+id;return `<div style="margin:6px 0"><textarea id="ne-in" rows="4" maxlength="2000" placeholder="Escribe o dicta el testimonio, o pega el enlace" style="width:100%;font:inherit">${esc(val||'')}</textarea><div class="inline" style="gap:8px;margin-top:8px"><button class="btn sm" data-a="ne-save" data-v="${esc(k)}">Guardar</button><button class="x" data-a="ne-x" aria-label="Cancelar">✕</button></div><div class="help" style="margin-top:8px">Para dictar, toca el micrófono del teclado.</div></div>`}
+function tesEd(id,val){const k='it|'+id;return `<div style="margin:6px 0"><textarea id="ne-in" rows="4" maxlength="2000" placeholder="Escribe o dicta el testimonio, o pega el enlace" style="width:100%;font:inherit">${esc(val||'')}</textarea><div class="inline" style="gap:8px;margin-top:8px"><button class="btn sm" data-a="ne-save" data-v="${esc(k)}">Guardar</button>${SRC?'<button class="btn sm ghost mic" data-a="tes-mic" aria-pressed="false">🎤 Dictar</button>':''}<button class="x" data-a="ne-x" aria-label="Cancelar">✕</button></div><div id="mic-msg" class="help" role="status" style="color:var(--warn)"></div><div class="help" style="margin-top:8px">${SRC?'Toca «Dictar» y habla; el texto aparece en el cuadro. También sirve el micrófono del teclado.':'Para dictar, toca el micrófono del teclado.'}</div></div>`}
+/* Dictado con el reconocimiento de voz del navegador (19.3). Si el navegador no lo tiene, no sale el botón. */
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;let REC=null;
+function micStop(){if(REC){try{REC.stop()}catch(e){}REC=null}}
+function micToggle(btn){const ta=$('ne-in');if(!ta||!SRC)return;if(REC){micStop();return}
+  const r=new SRC();r.lang='es-ES';r.continuous=true;r.interimResults=true;const base=ta.value?ta.value.replace(/\s*$/,' '):'';let fin='';
+  const set=on=>{btn.classList.toggle('on',on);btn.innerHTML=on?'■ Parar':'🎤 Dictar';btn.setAttribute('aria-pressed',on)};
+  r.onresult=ev=>{let tmp='';for(let i=ev.resultIndex;i<ev.results.length;i++){const x=ev.results[i];if(x.isFinal)fin+=x[0].transcript;else tmp+=x[0].transcript}ta.value=(base+fin+tmp).slice(0,2000)};
+  r.onerror=ev=>{const m=$('mic-msg');if(m)m.textContent=ev.error==='not-allowed'||ev.error==='service-not-allowed'?'El celular no dio permiso al micrófono. Usa el micrófono del teclado.':'No se pudo dictar. Prueba otra vez o usa el micrófono del teclado.'};
+  r.onend=()=>{if(REC===r)REC=null;set(false)};REC=r;set(true);try{r.start()}catch(e){REC=null;set(false)}}
 function introView(d){const x=introOf(d);return (x.cita?`<br><b>Cita bíblica:</b> ${esc(x.cita)}`:'')+(x.link?`<br><b>Testimonio:</b> ${tesView(x.link)}`:'')}
 function introEdit(d){const x=introOf(d);
   return `<div class="introed"><div class="fl">Cita bíblica que leerás</div>${nameEd('ic',d,x.cita||'','Agrega la cita, por ejemplo: Juan 3:16')}
@@ -1627,6 +1636,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   if(a==='kp-x'){ui.kPin=false;ui.kPend=null;ui.kErr='';render();return}if(a==='kp-ok'){kioskTry();return}
   if(kioskLocked()&&!VIEWOK.has(a)&&!KFREE.has(a)){ui.kPin=true;ui.kErr='';ui.kPend={a,v};ui.menu=false;ui.bell=false;render();setTimeout(()=>{const i=$('kp-in');if(i)i.focus()},30);return}
   if(ui.viewAs&&!VIEWOK.has(a)){viewOnly();return}
+  if(a==='tes-mic'){micToggle(t);return}if(REC)micStop();
   if(ui.hmenu&&!['hmenu','hmenu-x'].includes(a))ui.hmenu=false;
   if(a==='tab'||a==='month'){ui.mrow=null}
   switch(a){
