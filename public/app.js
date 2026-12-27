@@ -201,7 +201,7 @@ function why(p,s,date,as,slots){
   if(p.maxOne&&slots.some(o=>o.k!==s.k&&as[o.k]===p.id)) return 'solo hace una labor por culto';
   if(/_pred$/.test(s.k)&&!p.roles.includes('predicacion')&&predOn()) return 'no tiene «Interpreta predicación»';
   if(noAv(p,date.slice(0,7))) return 'no envió su disponibilidad de este mes';
-  if(!p.days.includes(pd(date).getDay())) return 'no sirve este día de la semana';
+  if(!p.days.includes(pd(date).getDay())&&!(p.okDates||[]).includes(date)) return 'no sirve este día de la semana';
   if(p.blocked.includes(date)) return 'marcó la fecha como no disponible';
   {const dw=pd(date).getDay();if(p.freeAlab&&(dw===1||dw===3||dw===5)){const mon=pd(mondayOf(date));
     const others=[0,2,4].map(i=>ds(new Date(mon.getTime()+i*864e5))).filter(o=>o!==date);
@@ -674,7 +674,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '19.3';
+const APPV = '19.4';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -1213,26 +1213,39 @@ function needDays(p){const out=new Set();
   // Intérpretes: también martes y sábado (estudio bíblico), donde suele haber interpretación aunque no haya puesto en el horario
   if(p.roles.some(r=>r.startsWith('trad'))){out.add(2);out.add(6)}
   return out}
+/* Mis días (19.4): primero se elige si se marcan los días que SÍ puede o los que NO puede (p.avMode 'si'|'no').
+   Un día no se puede = está en p.blocked o cae en un día de la semana apagado (p.days) sin excepción en p.okDates.
+   En modo 'si', cada mes empieza vacío (p.avSi[ym]): al tocar el primer día se marcan como «no puedo» los demás. */
+const avUn=(p,d)=>p.blocked.includes(d)||(!p.days.includes(pd(d).getDay())&&!(p.okDates||[]).includes(d));
+function avSet(p,d,un){p.okDates=(p.okDates||[]).filter(x=>x!==d);p.blocked=p.blocked.filter(x=>x!==d);
+  if(un){if(p.days.includes(pd(d).getDay()))p.blocked.push(d)}else if(!p.days.includes(pd(d).getDay()))p.okDates.push(d)}
+function avSiInit(p,ym){p.avSi=p.avSi||{};if(p.avSi[ym])return;const need=needDays(p);
+  monthDates(ym).filter(d=>d>=today&&need.has(pd(d).getDay())).forEach(d=>avSet(p,d,true));p.avSi[ym]=1}
 function vDisp(p){
-  const need=needDays(p),order=[1,2,3,4,5,6,0].filter(w=>need.has(w)),cur=today.slice(0,7);
+  const need=needDays(p),cur=today.slice(0,7);
   const lk=ym=>isPub(ym)||Object.keys(state.schedules[ym]||{}).length>0;
   if(!ui.dm||ui.dm<cur){let ym=avPending(p).filter(y=>!(avOf(y).done&&avOf(y).done[p.id])&&!lk(y))[0];
     if(!ym){ym=cur;for(let i=0;i<3&&lk(ym);i++){const[y,m]=ym.split('-').map(Number);ym=m===12?`${y+1}-01`:`${y}-${pad(m+1)}`}if(lk(ym))ym=cur}ui.dm=ym}
   const ym=ui.dm,mes=MES[+ym.slice(5,7)-1],Mes=mes[0].toUpperCase()+mes.slice(1),y=ym.slice(0,4);
-  const dates=monthDates(ym),lead=(pd(dates[0]).getDay()+6)%7,na=d=>!need.has(pd(d).getDay()),wk=d=>!na(d)&&!p.days.includes(pd(d).getDay()),nw=dates.filter(wk).length,n=dates.filter(d=>!na(d)&&(wk(d)||p.blocked.includes(d))).length;
-  const lock=lk(ym);
+  const mode=p.avMode,si=mode==='si',fresh=si&&!(p.avSi&&p.avSi[ym]);
+  const dates=monthDates(ym),lead=(pd(dates[0]).getDay()+6)%7,na=d=>!need.has(pd(d).getDay());
+  const lock=lk(ym),lab=p.roles.length===1?'tu labor':'tus labores';
+  const nUn=dates.filter(d=>!na(d)&&avUn(p,d)).length,nOk=dates.filter(d=>!na(d)&&!avUn(p,d)).length;
   const av=avOf(ym),open=!lock&&av&&today<=av.deadline&&p.roles&&p.roles.length&&!p.avFree,done=av&&av.done&&av.done[p.id];
+  const choose=`<div class="avmode"><button class="avm" data-a="av-mode-set" data-v="si" aria-pressed="${si}"><b>Marcar los días que puedo</b><small>Si puedes pocos días</small></button><button class="avm" data-a="av-mode-set" data-v="no" aria-pressed="${mode==='no'}"><b>Marcar los días que no puedo</b><small>Si puedes casi todos los días</small></button></div>`;
   const req=open?(done?`<div class="avok">✓ Enviaste tu disponibilidad de ${mes}. Si cambias algo, se guarda solo.</div>`
-    :`<div class="card ask" style="margin:0 0 12px"><b>Te piden tu disponibilidad de ${mes}</b><div class="info" style="margin-top:4px">Toca abajo los días que <b>no puedes</b> y después «Enviar». Antes del <b>${fmt(av.deadline)}</b>.${p.pastor?'':` <b>Si no la envías, en ${mes} no se te asigna ninguna labor.</b>`}</div></div>`):'';
+    :`<div class="card ask" style="margin:0 0 12px"><b>Te piden tu disponibilidad de ${mes}</b><div class="info" style="margin-top:4px">Marca abajo tus días y después «Enviar». Antes del <b>${fmt(av.deadline)}</b>.${p.pastor?'':` <b>Si no la envías, en ${mes} no se te asigna ninguna labor.</b>`}</div></div>`):'';
+  if(!mode)return `<h2>Mis días para servir</h2><p class="lead">El horario de cada mes se arma con esto.</p>${req}
+  <h3>¿Cómo quieres marcar tus días?</h3>${choose}`;
+  const press=d=>si?(!fresh&&!avUn(p,d)):avUn(p,d);
   return `<h2>Mis días para servir</h2><p class="lead">El horario de cada mes se arma con esto.</p>
-  <h3>1 · Mis días de la semana</h3><div class="info" style="margin:-4px 0 8px">Vale para todos los meses. Solo salen los días en que hay ${p.roles.length===1?'tu labor':'tus labores'}.</div><div class="card">${order.map(w=>{const on=p.days.includes(w);return `<div class="drow"><div class="dname"><b>${DOW[w]}</b><small>${SVC[w][0]} · ${SVC[w][1]}</small></div>
-     <button class="sw" role="switch" aria-checked="${on}" data-a="day" data-v="${esc(w)}" aria-label="${DOW[w]}: ${on?'puedo':'no puedo'}"><span class="swl">${on?'Puedo':'No puedo'}</span><span class="swt"><span class="swk"></span></span></button></div>`}).join('')}</div>
-  <h3>2 · Fechas en que no puedo</h3>${lock?`<div class="card ask" style="margin:0 0 12px"><b>El horario de ${mes} ya está hecho</b><div class="info" style="margin-top:4px">Aquí ya no se puede cambiar. Si no puedes ir a una labor, avisa desde su tarjeta con <b>«No puedo ir»</b> para que se busque reemplazo.</div><button class="btn sm" data-a="tab" data-v="mis" style="margin-top:10px">Ir a Labores</button></div>`:req}<div class="card${lock?' locked':''}">
+  <div class="avcur"><span>${si?'Marcas los días que <b>puedes</b>':'Marcas los días que <b>no puedes</b>'}</span><button class="linkbtn" data-a="av-mode-set" data-v="">Cambiar</button></div>
+  ${lock?`<div class="card ask" style="margin:0 0 12px"><b>El horario de ${mes} ya está hecho</b><div class="info" style="margin-top:4px">Aquí ya no se puede cambiar. Si no puedes ir a una labor, avisa desde su tarjeta con <b>«No puedo ir»</b> para que se busque reemplazo.</div><button class="btn sm" data-a="tab" data-v="mis" style="margin-top:10px">Ir a Labores</button></div>`:req}<div class="card${lock?' locked':''}">
    <div class="mnav" style="margin:0 0 10px;justify-content:space-between"><button class="ib" data-a="dm" data-v="-1" aria-label="Mes anterior" ${ym<=cur?'disabled':''}>‹</button><b>${Mes} ${y}</b><button class="ib" data-a="dm" data-v="1" aria-label="Mes siguiente">›</button></div>
-   ${lock?'':`<div class="info" style="margin:0 0 10px">Toca los días que <b>no puedes</b> servir. Los demás quedan disponibles. Solo salen con cuadro los días en que hay ${p.roles.length===1?'tu labor':'tus labores'}.</div>`}
-   <div class="cal">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<span class="h">${x}</span>`).join('')}${'<span></span>'.repeat(lead)}${dates.map(d=>na(d)?`<span class="tog avd na" aria-hidden="true">${pd(d).getDate()}</span>`:wk(d)?`<button class="tog avd wk${d<today?' past':''}" aria-pressed="true" aria-label="${fmt(d)}: no puedes (por tus días de la semana)" disabled>${pd(d).getDate()}</button>`:`<button class="tog avd" data-a="avday" data-v="${esc(d)}" aria-pressed="${p.blocked.includes(d)}" aria-label="${fmt(d)}" ${d<today||lock?'disabled':''}>${pd(d).getDate()}</button>`).join('')}</div>
-   <div class="avleg"><span><i class="lg ok"></i>Puedo</span><span><i class="lg no"></i>No puedo</span>${nw?'<span><i class="lg wk"></i>No puedo (día de la semana)</span>':''}</div>
-   <div class="info" style="margin-top:8px">${n?`En ${mes} no puedes ${n} ${n===1?'día':'días'}${nw?` (${nw} por tus días de la semana, en gris; se cambian arriba)`:''}.`:`En ${mes} puedes todos los días.`}</div>
+   ${lock?'':`<div class="info" style="margin:0 0 10px">${si?`Toca los días que <b>sí puedes</b> servir. Los demás quedan como «no puedo».`:`Toca los días que <b>no puedes</b> servir. Los demás quedan disponibles.`} Solo salen con cuadro los días en que hay ${lab}.</div>`}
+   <div class="cal${si?' si':''}">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<span class="h">${x}</span>`).join('')}${'<span></span>'.repeat(lead)}${dates.map(d=>na(d)?`<span class="tog avd na" aria-hidden="true">${pd(d).getDate()}</span>`:`<button class="tog avd" data-a="avday" data-v="${esc(d)}" aria-pressed="${press(d)}" aria-label="${fmt(d)}: ${si?'puedo':'no puedo'}" ${d<today||lock?'disabled':''}>${pd(d).getDate()}</button>`).join('')}</div>
+   <div class="avleg">${si?'<span><i class="lg si"></i>Puedo</span><span><i class="lg"></i>No puedo</span>':'<span><i class="lg ok"></i>Puedo</span><span><i class="lg no"></i>No puedo</span>'}</div>
+   <div class="info" style="margin-top:8px">${si?(fresh||!nOk?`En ${mes} todavía no marcaste días que puedes.`:`En ${mes} puedes ${nOk} ${nOk===1?'día':'días'}.`):(nUn?`En ${mes} no puedes ${nUn} ${nUn===1?'día':'días'}.`:`En ${mes} puedes todos los días.`)}</div>
    ${open?predPick(p,ym,dates):''}
    ${open&&!done?`<button class="btn" data-a="av-done" data-v="${esc(ym)}" style="width:100%;margin-top:16px">Enviar mi disponibilidad de ${mes}</button>`:''}</div>`;
 }
@@ -1771,8 +1784,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   case'av-open':ui.dm=v;ui.tab='disp';ui.avOpen=null;scrollTo(0,0);break;
   case'dm':{const[y,m]=(ui.dm||today.slice(0,7)).split('-').map(Number);const d=new Date(y,m-1+(+v),1);const nx=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;if(nx>=today.slice(0,7))ui.dm=nx;break}
   case'av-close':ui.avOpen=null;break;
-  case'avday':if(isPub(v.slice(0,7))||Object.keys(state.schedules[v.slice(0,7)]||{}).length){ui.flash='Ese mes ya tiene horario: avisa con «No puedo ir» en tu labor.';break}p.blocked=p.blocked.includes(v)?p.blocked.filter(x=>x!==v):[...p.blocked,v];break;
-  case'av-done':{const av=avOf(v);if(av){av.done=av.done||{};av.done[p.id]=Date.now()}ui.avOpen=null;ui.flash='Gracias. Tu disponibilidad quedó guardada.';break}
+  case'avday':if(isPub(v.slice(0,7))||Object.keys(state.schedules[v.slice(0,7)]||{}).length){ui.flash='Ese mes ya tiene horario: avisa con «No puedo ir» en tu labor.';break}if(p.avMode==='si'){avSiInit(p,v.slice(0,7));avSet(p,v,!avUn(p,v))}else avSet(p,v,!avUn(p,v));break;
+  case'av-mode-set':p.avMode=v||undefined;if(!v)delete p.avMode;else ui.flash=v==='si'?'Listo: toca los días que sí puedes.':'Listo: toca los días que no puedes.';break;
+  case'av-done':{if(p.avMode==='si')avSiInit(p,v);const av=avOf(v);if(av){av.done=av.done||{};av.done[p.id]=Date.now()}ui.avOpen=null;ui.flash='Gracias. Tu disponibilidad quedó guardada.';break}
   case'regen':ui.regen=true;break;
   case'regen-no':ui.regen=false;break;
   case'edit':if(v&&/^\d{4}-\d\d-\d\d/.test(v)&&svcGone(v.slice(0,10)))return;if(!p.admin)return;ui.edit=v;break;

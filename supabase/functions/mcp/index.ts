@@ -114,7 +114,7 @@ function why(st: any, acc: Set<string>, p: any, s: any, date: string, as: any, s
   if (/_pred$/.test(s.k) && !roles.includes('predicacion') && predOn(st)) return 'no tiene «Interpreta predicación»';
   const av = (st.avReqs || {})[date.slice(0, 7)];
   if (av && !p.pastor && !p.avFree && acc.has(p.id) && !(av.done && av.done[p.id])) return 'no envió su disponibilidad de este mes';
-  if (!(p.days || []).includes(wd(date))) return 'no sirve este día de la semana';
+  if (!(p.days || []).includes(wd(date)) && !(p.okDates || []).includes(date)) return 'no sirve este día de la semana';
   if ((p.blocked || []).includes(date)) return 'marcó la fecha como no disponible';
   if (p.leipzig && (st.leipzig || []).some((l: any) => l.date === date)) return 'viaja a Leipzig';
   for (const o of slots) if (o.k !== s.k && as[o.k] === p.id && !combo(s, o)) return 'ya está en ' + o.l.toLowerCase();
