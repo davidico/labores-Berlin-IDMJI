@@ -334,8 +334,8 @@ async function introReminders() {
   if (!(await once(`intro-${d}-${today}`))) return { skipped: true, already: today };
   const when = d === today ? 'hoy' : `el ${fmtD(d)}`;
   const title = `Tu introducción ${d === today ? 'de hoy' : 'del ' + fmtD(d)}`;
-  const body = `Pon la cita bíblica que leerás (y el enlace del testimonio, si tienes) en Labores, para que los intérpretes se preparen.`;
-  if (!(await prep(`intro-${d}-${today}`, () => editState((s2) => addNotif(s2, [pid], `Das la introducción ${when}: pon la cita bíblica que leerás (y el enlace del testimonio, si tienes) para que los intérpretes se preparen.`))))) return { error: 'sin datos' };
+  const body = `Pon la cita bíblica que leerás (y el testimonio, si tienes: escrito, dictado o enlace) en Labores, para que los intérpretes se preparen.`;
+  if (!(await prep(`intro-${d}-${today}`, () => editState((s2) => addNotif(s2, [pid], `Das la introducción ${when}: pon la cita bíblica que leerás (y el testimonio, si tienes: escrito, dictado o enlace) para que los intérpretes se preparen.`))))) return { error: 'sin datos' };
   const sent = await sendTo([pid], title, body, `/?go=ic&d=${d}`);
   return { sent, d, pid };
 }

@@ -480,7 +480,7 @@ function fichaRows(kind,t,langs){if(!t||!langs.length)return'';return `<div clas
 function introInfo(d,ip,test=true){const x=introOf(d);
   return `<div class="tv">${ip?esc(ip.name):'Sin asignar'}</div><div class="kv"><span>Tema</span>${esc(INTROT[introTema(d)])}</div>`+
     `<div class="kv"><span>Cita bíblica</span>${x.cita?esc(x.cita):'<i>todavía no la puso</i>'}</div>`+
-    (test?`<div class="kv"><span>Testimonio</span>${x.link?xlink(x.link,'Ver el testimonio'):x.noLink?'No hay testimonio':'<i>todavía no lo puso</i>'}${x.tnote?`<div class="tnv">${esc(x.tnote)}</div>`:''}</div>`:'')}
+    (test?`<div class="kv"><span>Testimonio</span>${x.link?tesView(x.link):x.noLink?'No hay testimonio':'<i>todavía no lo puso</i>'}${x.tnote?`<div class="tnv">${esc(x.tnote)}</div>`:''}</div>`:'')}
 // Quien da la introducción: cita (obligatoria), testimonio (opcional) y tema sugerido
 /* Recordatorio para quien da la introducción, solo el mismo día: falta la cita o el enlace del testimonio.
    El testimonio no es obligatorio: con «No tengo testimonio» deja de recordarse. */
@@ -489,17 +489,17 @@ function introPend(p){if(!p)return[];const out=[],end=today;
     if(d<today||d>end||svcGone(d)||transOn(d)||![4,0].includes(pd(d).getDay())||state.schedules[ym][d].pul!==p.id)continue;
     const x=introOf(d),cita=!x.cita,link=!x.link&&!x.noLink;if(cita||link)out.push({d,cita,link})}}
   return out.sort((a,b)=>a.d<b.d?-1:1)}
-function introNag(p){return introPend(p).slice(0,1).map(x=>{const falta=[x.cita&&'la cita bíblica',x.link&&'el enlace del testimonio (si tienes)'].filter(Boolean).join(' y ');
+function introNag(p){return introPend(p).slice(0,1).map(x=>{const falta=[x.cita&&'la cita bíblica',x.link&&'el testimonio (si tienes)'].filter(Boolean).join(' y ');
   return `<div class="card nag"><span class="rdot" aria-hidden="true"></span><div style="flex:1;min-width:0"><b>Tu introducción del ${DOW[pd(x.d).getDay()].toLowerCase()} ${fmt(x.d).replace(/^\S+\s/,'')}</b><div class="sub2">Todavía no has puesto ${falta}.</div>
-    <button class="btn sm" data-a="ic-go" data-v="${esc(x.d+'|'+(x.cita?'ic':'it'))}" style="margin-top:10px">${x.cita?'Poner la cita':'Poner el enlace'}</button></div></div>`}).join('')}
+    <button class="btn sm" data-a="ic-go" data-v="${esc(x.d+'|'+(x.cita?'ic':'it'))}" style="margin-top:10px">${x.cita?'Poner la cita':'Poner el testimonio'}</button></div></div>`}).join('')}
 function introTodo(d){const x=introOf(d),kc='ic|'+d,kl='it|'+d;
   const kn='in|'+d,spen=(k,l)=>`<button class="pen sm" data-a="ne-edit" data-v="${esc(k)}" aria-label="${esc(l)}">${PENCIL}</button>`;
   const cita=ui.edName===kc?`<div class="fl2" style="margin-top:8px">Cita bíblica que leerás</div>${nameEd('ic',d,x.cita||'','Por ejemplo: Juan 3:16')}`
     :ckRow(x.cita?'done':'todo','Cita bíblica que leerás',`<div class="tlrow">${x.cita?`<span class="fv">${esc(x.cita)}</span>`:'<span class="fv empty">Falta ponerla</span>'}${spen(kc,x.cita?'Cambiar la cita':'Poner la cita')}</div>`);
-  const lnk=ui.edName===kl?linkEd('it',d,x.link,'Pega aquí el enlace del testimonio')
-    :`<div class="tlrow">${x.link?xlink(x.link,'Ver el testimonio'):x.noLink?'<span class="fv empty">Sin testimonio</span>':'<span class="fv empty">Falta el enlace</span>'}${spen(kl,x.link?'Cambiar el enlace':'Poner el enlace')}</div>`;
-  const note=ui.edName===kn?nameEd('in',d,x.tnote||'','Por ejemplo: el tercer testimonio')
-    :`<div class="tlrow tn">${x.tnote?`<span>${esc(x.tnote)}</span>`:'<span class="ph">Agregar una nota (opcional)</span>'}${spen(kn,x.tnote?'Cambiar la nota':'Agregar una nota')}</div>`;
+  const lnk=ui.edName===kl?tesEd(d,x.link)
+    :`<div class="tlrow">${x.link?tesView(x.link):x.noLink?'<span class="fv empty">Sin testimonio</span>':'<span class="fv empty">Escríbelo, díctalo o pega el enlace</span>'}${spen(kl,x.link?'Cambiar el testimonio':'Poner el testimonio')}</div>`;
+  const note=ui.edName===kn?nameEd('in',d,x.tnote||'','Por ejemplo: tercer testimonio o minuto 12')
+    :`<div class="tlrow tn">${x.tnote?`<span>${esc(x.tnote)}</span>`:'<span class="ph">Nota (opcional), p. ej.: tercer testimonio o minuto 12</span>'}${spen(kn,x.tnote?'Cambiar la nota':'Agregar una nota')}</div>`;
   const tes=ckRow(x.link?'done':x.noLink?'opt':'todo','Testimonio (si tienes)',lnk+note);
   return todoBox('Tu introducción',cita+tes+`<div class="tsec"><div class="fl2">Tema sugerido</div><div class="tv">${esc(INTROT[introTema(d)])}</div></div><div class="help">Los intérpretes ven la cita, el testimonio y la nota para prepararse.</div>`)}
 function itemCard(d,it,tm){const w=pd(d).getDay(),dd=pd(d);const[sn,st]=SVC[w];
@@ -674,7 +674,7 @@ function nGo(g){ui.bell=false;ui.menu=false;ui.tab=g.tab||'mis';if(g.tab==='hor'
 /* Avisos viejos de «llego tarde» de quien solo guarda ofrendas: no piden ayuda (guardar es en medio del culto). */
 const grdOnly=n=>/\((Ofrendas · guardan(, )?)+\)/.test(n.text||'');
 function nItem(n,p,un){const who=person(n.from||n.by),g=goFor(n,p),lt=n.late||n.help,rd=nReqDone(n),cta=lt?'':rd==='done'?'<small class="nok">✓ Ya hay reemplazo</small>':rd?'':`<span class="ncta">${esc(g.label||'Ver')} ›</span>`;return `<div class="li nitem ${un?'unread':''}" style="align-items:flex-start;gap:10px" data-a="n-go" data-v="${esc(n.id)}" role="button" tabindex="0">${who?avatar(who,36):''}<div class="main">${esc(n.msg||!/Míralo en Labores\.$/.test(n.text)?n.text:n.text.replace(/\. Míralo en Labores\.$/,':'))}${msgIn(n)}<small>${ago(n.ts)}</small>${n.help&&!n.helper&&n.date>=today&&!grdOnly(n)?`<div class="nrow"><button class="btn sm" data-a="help" data-v="${esc(n.id)}">Yo ayudo</button>${thxRow(n,p)}${cta}</div>`:`${thxRow(n,p)&&!n.thx?`<div class="nrow">${thxRow(n,p)}${cta}</div>`:`${cta}${thxRow(n,p)}`}${n.help&&n.helper?`<small><b>${esc((person(n.helper)||{}).name||'')}</b> ayuda mientras llega.</small>`:''}`}</div></div>`}
-const APPV = '19.1';
+const APPV = '19.2';
 /* Actualización sola: al volver a la app (o cada 30 min) revisa si hay versión nueva. */
 async function checkUpd(auto){try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!j.v||j.v===APPV)return;
   let tried='';try{tried=sessionStorage.getItem('lb-upd')||''}catch(e){}
@@ -739,10 +739,14 @@ function fichasCard(){const F=state.fichas||{};
 const davidDay=d=>!!(d&&slotsAt(d).some(z=>z.k==='predica'));
 /* ---- Introducción: cita bíblica y testimonio (los pone quien da la introducción; los ven los intérpretes) ---- */
 const introOf=d=>(state.intro||{})[d]||{};
-function introView(d){const x=introOf(d);return (x.cita?`<br><b>Cita bíblica:</b> ${esc(x.cita)}`:'')+(x.link?`<br><b>Testimonio:</b> ${xlink(x.link,'Ver el testimonio')}`:'')}
+/* El testimonio puede ser un enlace o un texto escrito/dictado (19.2): se guarda en x.link */
+const isUrlT=v=>/^(https?:\/\/|www\.)\S+$/i.test(v||'')||/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v||'');
+const tesView=v=>isUrlT(v)?xlink(v,'Ver el testimonio'):`<span class="ttxt">${esc(v)}</span>`;
+function tesEd(id,val){const k='it|'+id;return `<div style="margin:6px 0"><textarea id="ne-in" rows="4" maxlength="2000" placeholder="Escribe o dicta el testimonio, o pega el enlace" style="width:100%;font:inherit">${esc(val||'')}</textarea><div class="inline" style="gap:8px;margin-top:8px"><button class="btn sm" data-a="ne-save" data-v="${esc(k)}">Guardar</button><button class="x" data-a="ne-x" aria-label="Cancelar">✕</button></div><div class="help" style="margin-top:8px">Para dictar, toca el micrófono del teclado.</div></div>`}
+function introView(d){const x=introOf(d);return (x.cita?`<br><b>Cita bíblica:</b> ${esc(x.cita)}`:'')+(x.link?`<br><b>Testimonio:</b> ${tesView(x.link)}`:'')}
 function introEdit(d){const x=introOf(d);
   return `<div class="introed"><div class="fl">Cita bíblica que leerás</div>${nameEd('ic',d,x.cita||'','Agrega la cita, por ejemplo: Juan 3:16')}
-    <div class="fl">Enlace del testimonio <span>(si tienes)</span></div>${linkEd('it',d,x.link,'Pega aquí el enlace del testimonio','<small>Sin enlace</small>')}
+    <div class="fl">Testimonio <span>(si tienes)</span></div>${ui.edName==='it|'+d?tesEd(d,x.link):`<div class="nrow">${x.link?tesView(x.link):'<small>Sin testimonio</small>'}<button class="pen" data-a="ne-edit" data-v="it|${esc(d)}" aria-label="Poner el testimonio">${PENCIL}</button></div>`}
     <div class="fl-help">Los intérpretes lo ven para prepararse.</div></div>`}
 function linkEd(kind,id,val,ph,empty){const k=kind+'|'+id;
   if(ui.edName===k)return `<div class="inline" style="gap:6px;margin:6px 0;flex-wrap:nowrap"><input id="ne-in" type="url" inputmode="url" value="${esc(val||'')}" placeholder="${esc(ph||'Pega aquí el enlace de Drive')}" style="flex:1;min-width:0"><button class="btn sm" data-a="ne-save" data-v="${esc(k)}">Guardar</button><button class="x" data-a="ne-x" aria-label="Cancelar">✕</button></div>`;
@@ -754,7 +758,7 @@ function tActs(t,mov){const id=t.id,pin=isPinned(t),i=mov.indexOf(t),n=mov.lengt
 function nameEd(kind,id,val,ph,bold){const k=kind+'|'+id;
   if(ui.edName===k)return `<div class="inline" style="gap:6px;margin:4px 0;flex-wrap:nowrap"><input id="ne-in" type="text" value="${esc(val)}" placeholder="${esc(ph||'Escribe el nombre')}" style="flex:1;min-width:0" data-k="${esc(k)}"><button class="btn sm" data-a="ne-save" data-v="${esc(k)}">Guardar</button><button class="x" data-a="ne-x" aria-label="Cancelar">✕</button></div>`;
   return `<div class="nrow ned">${bold?`<b>${esc(val||ph)}</b>`:`<small>${esc(val||ph)}</small>`}<button class="pen" data-a="ne-edit" data-v="${esc(k)}" aria-label="Editar nombre">${PENCIL}</button></div>`}
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role=button][data-a]')){e.preventDefault();e.target.click();return}if(e.target.id==='kp-in'&&e.key==='Enter'){e.preventDefault();kioskTry();return}if(e.target.id==='gr-in'){if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=gr-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=gr-x]');b&&b.click()}return}if(e.target.id!=='ne-in')return;if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=ne-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=ne-x]');b&&b.click()}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role=button][data-a]')){e.preventDefault();e.target.click();return}if(e.target.id==='kp-in'&&e.key==='Enter'){e.preventDefault();kioskTry();return}if(e.target.id==='gr-in'){if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=gr-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=gr-x]');b&&b.click()}return}if(e.target.id!=='ne-in')return;if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();const b=document.querySelector('[data-a=ne-save]');b&&b.click()}else if(e.key==='Escape'){const b=document.querySelector('[data-a=ne-x]');b&&b.click()}});
 /* ---- Privacidad ---- */
 const privOk=p=>!!(p&&p.privacy&&p.privacy.v===window.PRIV_V);
 function privSheet(){const L=ui.privLang||'es';
@@ -1715,7 +1719,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
   case'ne-edit':ui.edName=v;render();setTimeout(()=>{const i=$('ne-in');if(i){i.focus();i.select()}},30);return;
   case'ne-x':ui.edName=null;break;
   case'ne-save':{const[kd,iv,lg]=v.split('|');let val=(($('ne-in')||{}).value||'').trim();
-    if(kd==='ic'||kd==='it'||kd==='in'){if(kd==='it'&&val&&!/^https?:\/\//i.test(val))val='https://'+val;if(kd==='in')val=val.replace(/\s+/g,' ').slice(0,140);state.intro=state.intro||{};const x=state.intro[iv]=state.intro[iv]||{};const f=kd==='ic'?'cita':kd==='in'?'tnote':'link';if(val)x[f]=val;else delete x[f];ui.flash=kd==='in'?(val?'Nota guardada.':'Nota quitada.'):ui.flash;if(!x.cita&&!x.link&&!x.noLink&&!x.tnote)delete state.intro[iv];ui.edName=null;break}
+    if(kd==='ic'||kd==='it'||kd==='in'){if(kd==='it'){val=val.slice(0,2000);if(val&&isUrlT(val)&&!/^https?:\/\//i.test(val))val='https://'+val}if(kd!=='it')val=val.replace(/\s+/g,' ');if(kd==='in')val=val.replace(/\s+/g,' ').slice(0,140);state.intro=state.intro||{};const x=state.intro[iv]=state.intro[iv]||{};const f=kd==='ic'?'cita':kd==='in'?'tnote':'link';if(val)x[f]=val;else delete x[f];ui.flash=kd==='in'?(val?'Nota guardada.':'Nota quitada.'):ui.flash;if(!x.cita&&!x.link&&!x.noLink&&!x.tnote)delete state.intro[iv];ui.edName=null;break}
     if(kd==='fx'){if(val&&!/^https?:\/\//i.test(val))val='https://'+val;state.fichas=state.fichas||{};if(val)state.fichas[iv]=val;else delete state.fichas[iv];ui.edName=null;break}
     if(kd==='tl'||kd==='ll'){if(val&&!/^https?:\/\//i.test(val))val='https://'+val;const x=(kd==='tl'?state.teachings:state.leipzig).find(z=>z.id===iv),f=LINKF[lg||'de'];if(x){const before=x[f];if(val)x[f]=val;else delete x[f];if(val&&val!==before&&closeReps(kd==='tl'?'t':'l',iv,lg||'de','corrigió'))ui.flash='Enlace guardado. Se avisó a quien lo había reportado.'}ui.edName=null;break}
     if(kd==='lz'){const l=state.leipzig.find(x=>x.id===iv);if(l)l.teaching=val;ui.edName=null;break}if(!val){const i=$('ne-in');if(i){i.placeholder='El título no puede quedar vacío';i.classList.add('bad');i.focus()}return}else{const x=state.teachings.find(z=>z.id===iv);if(x&&val){x.title=val;dupFlash(iv)}}ui.edName=null;break}
